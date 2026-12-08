@@ -24,7 +24,7 @@
     "build": "vite build",
     "dev": "vite",
     "preview": "vite preview",
-    "test": "node --test test/wallet.test.js test/platforms.test.js",
+    "test": "node --test test/wallet.test.js test/platforms.test.js test/tokens.test.js",
     "build:extension": "node scripts/build-extension.mjs",
     "cap:sync": "npm run build && cap sync",
     "desktop": "electron .",
