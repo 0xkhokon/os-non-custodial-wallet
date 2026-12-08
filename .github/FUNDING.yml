@@ -1,0 +1,9 @@
+# Donation links for OS Non-custodial Wallet.
+# Intentionally empty for now: no donation addresses exist yet.
+# Donations will go to the foundation's public multisig treasury
+# (see FOUNDATION.md / DONATIONS.md). Fill this in ONLY after the
+# multisig is set up and its addresses are published in FOUNDATION.md.
+#
+# Examples (placeholders — do not uncomment until real):
+# github: [<github-username>]
+# custom: ["https://github.com/<github-username>/os-non-custodial-wallet/blob/main/DONATIONS.md"]
