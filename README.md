@@ -1,11 +1,35 @@
+<div align="center">
+
+<img src="brand/logo-512.png" alt="OS Non-custodial Wallet logo" width="160" height="160" />
+
 # Open Source Non-custodial Wallet
 
-**OS Non-custodial Wallet** — আপনার চাবি, আপনার কয়েন।
+**OS Non-custodial Wallet — Your keys. Your coins.**
+<br />
+আপনার চাবি, আপনার কয়েন।
 
-A free, open-source, **non-custodial multichain web wallet**. One BIP39 seed
-phrase controls your EVM, Bitcoin and Solana accounts. There is no backend, no
-account, no analytics and no tracking: keys are derived and transactions are
-signed locally in your browser, and your seed phrase never leaves your device.
+A free, open-source, **non-custodial multichain wallet**. One seed phrase
+controls your Bitcoin, EVM and Solana accounts. No backend, no account,
+no analytics, no tracking — keys are derived and transactions are signed
+locally on your device, and your seed phrase never leaves it.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-002d2a?style=flat-square)](LICENSE)
+[![Version](https://img.shields.io/badge/version-0.1.0-002d2a?style=flat-square)](package.json)
+[![Chains](https://img.shields.io/badge/chains-Bitcoin%20%7C%20EVM%20%7C%20Solana-002d2a?style=flat-square)](#chains-and-networks)
+[![Platforms](https://img.shields.io/badge/platforms-Web%20%7C%20Mobile%20%7C%20Desktop%20%7C%20Extension-002d2a?style=flat-square)](#platforms)
+[![Languages](https://img.shields.io/badge/languages-17-002d2a?style=flat-square)](#languages)
+[![Wallet fee](https://img.shields.io/badge/wallet%20fee-zero-002d2a?style=flat-square)](#foundation-and-donations)
+
+[Features](#features) ·
+[Chains](#chains-and-networks) ·
+[Quick start](#quick-start) ·
+[Security](#security-model) ·
+[Decentralization](#open-source--decentralized--even-the-owner-cannot-control-it) ·
+[Foundation](#foundation-and-donations) ·
+[Roadmap](#roadmap) ·
+[Contributing](#contributing--governance)
+
+</div>
 
 > ⚠️ **Unaudited software — testnet first.** This wallet has not been
 > security-audited. Learn on testnets (they are the default on every chain)
@@ -13,52 +37,37 @@ signed locally in your browser, and your seed phrase never leaves your device.
 > password controls your funds completely. If you lose your seed phrase,
 > nobody can recover your funds.
 
-<!-- Badges/links: fill in after the GitHub repo is created.
-     Repo: https://github.com/<github-username>/os-non-custodial-wallet
-     CI:   https://github.com/<github-username>/os-non-custodial-wallet/actions -->
+<div align="center">
+  <img src="brand/social-preview.png" alt="OS Non-custodial Wallet — Your keys. Your coins." width="820" />
+</div>
 
-## Open source & decentralized — even the owner cannot control it
+## Why this wallet?
 
-This wallet is **free and open source (MIT)** so anyone in the world can use,
-copy, modify, fork and self-host it themselves. It is built so that **even
-the owner/founder cannot control it or your funds**: there is no server, no
-account, no custody, no admin key, no kill switch, and no analytics.
-**The wallet charges no fee at all** — you only pay each network's own
-fee to its miners/validators. Your seed phrase is created and kept only on your device; if the
-maintainers disappeared, your wallet would keep working and anyone could
-continue the project. See [DECENTRALIZATION.md](DECENTRALIZATION.md) for the
-code audit, how to verify/self-host (including IPFS), and honest limits.
+|  |  |
+|---|---|
+| 🔑 **Truly non-custodial** | Your seed phrase is created and kept only on your device. There is no server, no account, no custody and no admin key — **even the owner cannot control it or your funds**. |
+| 🌐 **Multichain, one seed** | Bitcoin, EVM chains (Ethereum, Polygon, BNB Chain, Arbitrum, Base) and Solana, all derived from a single 24-word BIP39 seed phrase. |
+| 🕵️ **Fresh address every receive** | No "create new address" button — every time you open Receive, a fresh address appears automatically, so your receives are harder to trace. |
+| 💸 **Zero wallet fee** | The wallet takes nothing on any transaction, on any chain. You only pay each network's own fee to its miners/validators. |
+| 🌍 **17 languages** | English by default, plus Bengali, Arabic, Hindi, Chinese, Japanese and more — including right-to-left support. |
+| 📱 **Every platform** | Web / PWA, mobile app (Android & iOS), PC software (Windows, macOS, Linux) and a browser extension, from one codebase. |
+| 🔓 **Free & open source** | MIT licensed. Anyone in the world can use, copy, modify, fork and self-host it. |
 
 বাংলায় সংক্ষেপে: এটা সম্পূর্ণ ওপেন সোর্স ও ডিসেন্ট্রালাইজড ওয়ালেট। মালিকও
 আপনার টাকা নিয়ন্ত্রণ করতে পারবে না — কোনো সার্ভার নেই, seed phrase শুধু
-আপনার ডিভাইসেই থাকে, আর পৃথিবীর যে কেউ এটা নিজে চালাতে বা ফোর্ক করতে পারবে।
+আপনার ডিভাইসেই থাকে, প্রতি রিসিভে নতুন অ্যাড্রেস আসে, কোনো ফি নেই, আর
+পৃথিবীর যে কেউ এটা নিজে চালাতে বা ফোর্ক করতে পারবে।
 
-A **foundation** (proposed, not yet legally registered) will hold a
-**security reserve** in a public multisig treasury that everyone can see
-on-chain. It is **almost never spent**: only to respond to brand-new
-security threats, such as quantum-computer hacking, AI-driven
-hacking/attacks, and the stronger security technology needed against them
-(audits, post-quantum migration, education). The foundation is funded
-**only by voluntary donations** — there is no wallet fee of any kind. If
-this wallet helps you and you would like to support that work, you are
-warmly welcome to donate, only if you wish; donating is never required,
-every feature is free for everyone, and nobody will nag you. Donation
-addresses are **not set up yet** (empty placeholders in
-`src/foundation.js`, donate action gated/disabled) — beware fake donation
-addresses. See [FOUNDATION.md](FOUNDATION.md),
-[DONATIONS.md](DONATIONS.md), [GOVERNANCE.md](GOVERNANCE.md) and
-[SECURITY-ROADMAP.md](SECURITY-ROADMAP.md).
+## Features
 
-## Features (v0.1)
-
-- **Create** a new wallet (24-word BIP39 mnemonic, 256-bit entropy, shown once with a
-  write-it-down confirmation) or **import** an existing seed phrase
-  (validated; invalid phrases are rejected). Import accepts both 24-word
-  and 12-word phrases, so existing wallets still restore.
+- **Create** a new wallet (24-word BIP39 mnemonic, 256-bit entropy, shown
+  once with a write-it-down confirmation) or **import** an existing seed
+  phrase (validated; invalid phrases are rejected). Import accepts both
+  24-word and 12-word phrases, so existing wallets still restore.
 - **Encrypted vault**: the mnemonic is encrypted with your password using
-  WebCrypto AES-GCM-256 + PBKDF2-HMAC-SHA256 (600,000 iterations, random salt
-  and IV) and stored only in your browser's `localStorage`. Wrong passwords
-  fail cleanly.
+  WebCrypto AES-GCM-256 + PBKDF2-HMAC-SHA256 (600,000 iterations, random
+  salt and IV) and stored only in your browser's `localStorage`. Wrong
+  passwords fail cleanly.
 - **Auto-lock, no manual lock/remove buttons:** the wallet locks itself
   whenever you leave it — closing or reloading the page, navigating away,
   or backgrounding the tab/app clears the decrypted seed from memory, and
@@ -67,38 +76,34 @@ addresses. See [FOUNDATION.md](FOUNDATION.md),
   device, clear this site's browser storage yourself — you will need your
   seed phrase to restore.
 - **Privacy address rotation** (প্রতি রিসিভে আলাদা অ্যাড্রেস): there is no
-  "create new address" button — **every time you open/click Receive, a fresh
-  address appears automatically** (index increments by exactly one per open;
-  switching chain and coming back to Receive also counts). Previous addresses
-  are never shown as the receive address again, and address history with
-  per-address balances is listed per chain.
-- **Send** native coin on every chain, with address validation, balance and
-  network-fee checks, and an explicit confirmation screen (network / from /
-  to / amount / network fee) before local signing. Transaction hash +
-  explorer link after sending.
-- **Zero wallet fee:** the wallet takes nothing on any transaction, on any
-  chain, testnet or mainnet. The Foundation view warmly invites voluntary
-  donations to the proposed foundation's security reserve (quantum/AI
-  threat response, audits, education) — never required, never pushy, and
-  gated until the public multisig addresses are published in
-  `src/foundation.js`.
+  "create new address" button — **every time you open/click Receive, a
+  fresh address appears automatically** (index increments by exactly one
+  per open; switching chain and coming back to Receive also counts).
+  Previous addresses are never shown as the receive address again, and
+  address history with per-address balances is listed per chain.
+- **Send** native coin on every chain, with address validation, balance
+  and network-fee checks, and an explicit confirmation screen (network /
+  from / to / amount / network fee) before local signing. Transaction
+  hash + explorer link after sending.
+- **Zero wallet fee:** the wallet takes nothing on any transaction, on
+  any chain, testnet or mainnet.
 - **Multi-language interface:** English by default, with a language
-  selector (persisted on-device) — see Languages below.
+  selector persisted on-device — see [Languages](#languages).
 - Receive QR codes and copy buttons for every address.
 
 ## Chains and networks
 
 | Chain | Networks (default first) | Derivation path | Balance / receive / send |
 |---|---|---|---|
-| EVM | **Sepolia testnet**, Ethereum, Polygon, BNB Chain, Arbitrum, Base | `m/44'/60'/0'/0/i` | ✅ / ✅ / ✅ (ETH, POL, BNB) |
-| Bitcoin | **Bitcoin testnet**, Bitcoin mainnet | BIP84 `m/84'/coin'/0'/0/i` (native SegWit, `bc1…`/`tb1…`) | ✅ / ✅ / ✅ (UTXO selection, fee estimate, local signing, Esplora broadcast) |
-| Solana | **Solana devnet**, Solana mainnet | SLIP-0010 ed25519 `m/44'/501'/i'/0'` | ✅ / ✅ / ✅ (SOL) |
+| **Bitcoin** | **Bitcoin testnet**, Bitcoin mainnet | BIP84 `m/84'/coin'/0'/0/i` (native SegWit, `bc1…`/`tb1…`) | ✅ / ✅ / ✅ (UTXO selection, fee estimate, local signing, Esplora broadcast) |
+| **EVM** | **Sepolia testnet**, Ethereum, Polygon, BNB Chain, Arbitrum, Base | `m/44'/60'/0'/0/i` | ✅ / ✅ / ✅ (ETH, POL, BNB) |
+| **Solana** | **Solana devnet**, Solana mainnet | SLIP-0010 ed25519 `m/44'/501'/i'/0'` | ✅ / ✅ / ✅ (SOL) |
 
-Mainnet selection always shows a visible "real funds" warning. Public RPC /
-API endpoints are used (PublicNode for EVM, Blockstream Esplora for Bitcoin,
-Solana public RPC); explorers are linked per network. Note that public RPC
-providers can see your IP address and the addresses you query — run your own
-node or use a VPN/Tor if that matters to you.
+Mainnet selection always shows a visible "real funds" warning. Public
+RPC / API endpoints are used (PublicNode for EVM, Blockstream Esplora for
+Bitcoin, Solana public RPC); explorers are linked per network. Note that
+public RPC providers can see your IP address and the addresses you query
+— run your own node or use a VPN/Tor if that matters to you.
 
 ## Privacy: how rotation works, and its limits
 
@@ -107,102 +112,137 @@ node or use a VPN/Tor if that matters to you.
   **gap limit of 20** lookahead addresses, so funds sent to any earlier
   address still appear in your total balance and remain spendable. Change
   goes to your current fresh address.
-- **EVM**: fresh receiving addresses at increasing index, with per-address
-  balances on the selected network. Rotation is weaker on account-model
-  chains: balances and gas are scattered per address (a fresh address needs
-  gas funded to it before it can send), and on-chain linking is still
-  possible. Send-from defaults to the primary address (#0); you can pick
-  another generated address.
+- **EVM**: fresh receiving addresses at increasing index, with
+  per-address balances on the selected network. Rotation is weaker on
+  account-model chains: balances and gas are scattered per address (a
+  fresh address needs gas funded to it before it can send), and on-chain
+  linking is still possible. Send-from defaults to the primary address
+  (#0); you can pick another generated address.
 - **Solana**: fresh keypair per receive at increasing account index, same
   account-model caveats as EVM.
 
 Honest limits: a fresh address per receive makes tracing **harder, not
-impossible** — this is not full anonymity, it does **not** prevent hacking,
-and it does not guarantee anonymity forever. Amounts, timing, address reuse
-by the sender, and later combining (consolidating) coins from several
-addresses in one transaction can still link them. The wallet warns you before
-a Bitcoin send that would combine coins from multiple addresses. Protection
-from hacking comes from keeping your seed phrase and password secret — not
-from address rotation.
+impossible** — this is not full anonymity, it does **not** prevent
+hacking, and it does not guarantee anonymity forever. Amounts, timing,
+address reuse by the sender, and later combining (consolidating) coins
+from several addresses in one transaction can still link them. The wallet
+warns you before a Bitcoin send that would combine coins from multiple
+addresses. Protection from hacking comes from keeping your seed phrase
+and password secret — not from address rotation.
 
-Restore note: because Receive auto-generates an address on every open, avoid
-clicking Receive excessively without actually receiving. If you generate very
-many unused addresses and later restore the seed in another wallet, standard
-gap-limit wallets (typically 20) might miss funds sent to far-out addresses
-beyond their scan range. This wallet scans all locally tracked indices plus
-a gap of 20 beyond them.
+Restore note: because Receive auto-generates an address on every open,
+avoid clicking Receive excessively without actually receiving. If you
+generate very many unused addresses and later restore the seed in another
+wallet, standard gap-limit wallets (typically 20) might miss funds sent
+to far-out addresses beyond their scan range. This wallet scans all
+locally tracked indices plus a gap of 20 beyond them.
 
 Only non-secret metadata is stored locally: the encrypted vault and the
-rotation counters (how many addresses have been shown per chain). Losing the
-counters only means rescanning from index 0 — funds are never lost, because
-every address is re-derivable from the seed phrase.
+rotation counters (how many addresses have been shown per chain). Losing
+the counters only means rescanning from index 0 — funds are never lost,
+because every address is re-derivable from the seed phrase.
 
-## Platforms — web, mobile, PC, extension
+## Platforms
 
 The same wallet runs everywhere (see [PLATFORMS.md](PLATFORMS.md) for the
 full matrix, build commands and store notes):
 
-- **Web / PWA** — `npm run build`, host `dist/`; installable on phones
-  (Add to Home Screen), offline app shell, RPC never cached.
-- **Browser extension** (Chrome/Edge/Brave/Firefox, Manifest V3) —
-  `npm run build:extension`, load `extension/` unpacked. Minimal
-  permissions: `storage` + the exact public RPC/API domains only.
-- **Mobile app** (Android/iOS, Capacitor) — projects in `android/` and
-  `ios/`; `npm run cap:sync`, then Android Studio / Xcode. Store accounts
-  and signing are still to be set up.
-- **PC software** (Windows/macOS/Linux, Electron) — `npm run desktop` to
-  run, `npm run dist:desktop` to package installers. Linux AppImage
-  builds locally; Windows/macOS installers build in CI.
+| Platform | How |
+|---|---|
+| **Web / PWA** | `npm run build`, host `dist/`; installable on phones (Add to Home Screen), offline app shell, RPC never cached |
+| **Browser extension** | Chrome / Edge / Brave / Firefox, Manifest V3 — `npm run build:extension`, load `extension/` unpacked. Minimal permissions: `storage` + the exact public RPC/API domains only |
+| **Mobile app** | Android & iOS via Capacitor — projects in `android/` and `ios/`; `npm run cap:sync`, then Android Studio / Xcode. Store accounts and signing are still to be set up |
+| **PC software** | Windows / macOS / Linux via Electron — `npm run desktop` to run, `npm run dist:desktop` to package installers |
 
-## Run it locally
+## Quick start
 
 ```bash
+git clone https://github.com/0xkhokon/os-non-custodial-wallet.git
+cd os-non-custodial-wallet
 npm install
 npm run dev        # development server (Vite prints the local URL)
-npm test           # automated tests (vault, derivation vectors, rotation, BTC signing)
+npm test           # automated tests (vault, derivation, rotation, signing)
 npm run build      # production build into dist/
 npm run preview    # preview the production build
 ```
 
-Requires Node.js 18+ (developed on Node 24). The built app is static files —
-host `dist/` anywhere, or just run it locally. For real use, prefer running
-your own copy over trusting a hosted one.
+Requires Node.js 18+ (developed on Node 24). The built app is static
+files — host `dist/` anywhere, or just run it locally.
 
 ### Self-host (recommended for real use)
 
 ```bash
-git clone https://github.com/<github-username>/os-non-custodial-wallet.git
+git clone https://github.com/0xkhokon/os-non-custodial-wallet.git
 cd os-non-custodial-wallet
 npm ci && npm test && npm run build
 # serve dist/ with any static host, your own server, or pin it to IPFS
 ```
 
+For real use, prefer running your own copy over trusting a hosted one.
 After building, the app works offline except for balance checks and
-broadcasting signed transactions via a chain RPC/API (replaceable with your
-own node — see DECENTRALIZATION.md).
+broadcasting signed transactions via a chain RPC/API (replaceable with
+your own node — see [DECENTRALIZATION.md](DECENTRALIZATION.md)).
 
 ## Security model
 
-- Seed phrase generated with a CSPRNG (`ethers.Wallet.createRandom`) and shown
-  once. It is stored only as AES-GCM ciphertext (see above).
+- Seed phrase generated with a CSPRNG (`ethers.Wallet.createRandom`) and
+  shown once. It is stored only as AES-GCM ciphertext (see above).
 - Signing is always local: EVM via ethers, Bitcoin via @scure/btc-signer,
-  Solana via @solana/web3.js. Only signed transactions / address queries go
-  to public RPCs and APIs.
-- No backend, no analytics, no tracking, no remote code at runtime beyond
-  the chain RPC/API calls you initiate.
-- Threats this does **not** protect against: malware or a compromised browser
-  on your device, a weak password combined with a stolen vault file, phishing
-  copies of this wallet, and you sharing your seed phrase. Use a strong
-  unique password, verify the code you run, and keep the seed on paper offline.
+  Solana via @solana/web3.js. Only signed transactions / address queries
+  go to public RPCs and APIs.
+- No backend, no analytics, no tracking, no remote code at runtime
+  beyond the chain RPC/API calls you initiate.
+- Threats this does **not** protect against: malware or a compromised
+  browser on your device, a weak password combined with a stolen vault
+  file, phishing copies of this wallet, and you sharing your seed
+  phrase. Use a strong unique password, verify the code you run, and
+  keep the seed on paper offline.
 
 See [SECURITY.md](SECURITY.md) for reporting issues, and
 [SECURITY-ROADMAP.md](SECURITY-ROADMAP.md) for the quantum/AI threat
 picture. Short version: today's chain signatures (ECDSA/EdDSA) are **not**
-quantum-resistant and a wallet cannot change a chain's cryptography — this
-wallet does not claim to be "quantum-proof" or "AI-proof". Address
+quantum-resistant and a wallet cannot change a chain's cryptography —
+this wallet does not claim to be "quantum-proof" or "AI-proof". Address
 rotation/no-reuse limits public-key exposure, signing is local, and the
 foundation reserve — funded only by voluntary donations — exists to fund
 audits and post-quantum migration when chains support it.
+
+## Open source & decentralized — even the owner cannot control it
+
+This wallet is **free and open source (MIT)** so anyone in the world can
+use, copy, modify, fork and self-host it themselves. It is built so that
+**even the owner/founder cannot control it or your funds**: there is no
+server, no account, no custody, no admin key, no kill switch, and no
+analytics. Your seed phrase is created and kept only on your device; if
+the maintainers disappeared, your wallet would keep working and anyone
+could continue the project. See [DECENTRALIZATION.md](DECENTRALIZATION.md)
+for the code audit, how to verify/self-host (including IPFS), and honest
+limits.
+
+## Foundation and donations
+
+A **foundation** (proposed, not yet legally registered) will hold a
+**security reserve** in a public multisig treasury that everyone can see
+on-chain. It is **almost never spent**: only to respond to brand-new
+security threats, such as quantum-computer hacking, AI-driven
+hacking/attacks, and the stronger security technology needed against
+them (audits, post-quantum migration, education).
+
+The foundation is funded **only by voluntary donations** — there is no
+wallet fee of any kind. If this wallet helps you and you would like to
+support that work, you are warmly welcome to donate, only if you wish;
+donating is never required, every feature is free for everyone, and
+nobody will nag you.
+
+> ⚠️ Donation addresses are **not set up yet** (empty placeholders in
+> `src/foundation.js`, donate action gated/disabled) — beware fake
+> donation addresses. Do not send funds to any address claiming to be
+> this foundation until the multisig addresses are published here and in
+> [DONATIONS.md](DONATIONS.md).
+
+See [FOUNDATION.md](FOUNDATION.md), [DONATIONS.md](DONATIONS.md),
+[GOVERNANCE.md](GOVERNANCE.md) and
+[SECURITY-ROADMAP.md](SECURITY-ROADMAP.md).
 
 ## Languages
 
@@ -219,20 +259,32 @@ switches language instantly and remembers your choice on-device
 Seed phrases always stay in **English** (the universal BIP39 wordlist),
 whatever interface language you choose — that is what makes recovery in
 any other wallet possible. Translation contributions are very welcome:
-add/extend your language in `src/i18n.js` (see CONTRIBUTING.md).
+add/extend your language in `src/i18n.js` (see
+[CONTRIBUTING.md](CONTRIBUTING.md)).
+
+## Brand
+
+The logo and its colour variants for light, dark and monochrome use live
+in [`brand/`](brand/) — see [brand/README.md](brand/README.md) for the
+files and usage notes.
+
+<div align="center">
+  <img src="brand/logo-color-variants.png" alt="Logo colour variants" width="640" />
+</div>
 
 ## Roadmap
 
-- ERC-20 / SPL token balances and sends
-- Multiple accounts and address labels
-- Transaction history per chain
-- Hardware-wallet support and a browser-extension build
-- Independent security audit before any mainnet recommendation
-- Foundation multisig setup and publishing its donation addresses
-  (donations are voluntary only; the wallet itself charges no fee)
-- Post-quantum account support when chains ship it; anti-phishing /
-  address-poisoning warnings and transaction simulation
-  (see SECURITY-ROADMAP.md)
+- [ ] ERC-20 / SPL token balances and sends
+- [ ] Multiple accounts and address labels
+- [ ] Transaction history per chain
+- [ ] Hardware-wallet support
+- [ ] Independent security audit before any mainnet recommendation
+- [ ] Foundation multisig setup and publishing its donation addresses
+      (donations are voluntary only; the wallet itself charges no fee)
+- [ ] App-store releases (mobile) and signed desktop installers
+- [ ] Post-quantum account support when chains ship it; anti-phishing /
+      address-poisoning warnings and transaction simulation
+      (see [SECURITY-ROADMAP.md](SECURITY-ROADMAP.md))
 
 ## Contributing & governance
 
@@ -242,6 +294,20 @@ proposals/PRs, no special founder control) — see
 [GOVERNANCE.md](GOVERNANCE.md). Publishing steps for maintainers:
 [PUBLISHING.md](PUBLISHING.md).
 
+## Disclaimer
+
+This software is provided "as is", without warranty of any kind. It has
+**not been security-audited**; use testnets first and never store funds
+you cannot afford to lose. You are solely responsible for your seed
+phrase, your password and your transactions. Nothing here is financial
+advice.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Free and open source, forever.
+
+<div align="center">
+
+**No face. No name. Only code.**
+
+</div>
