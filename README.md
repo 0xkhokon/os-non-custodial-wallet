@@ -137,6 +137,23 @@ rotation counters (how many addresses have been shown per chain). Losing the
 counters only means rescanning from index 0 — funds are never lost, because
 every address is re-derivable from the seed phrase.
 
+## Platforms — web, mobile, PC, extension
+
+The same wallet runs everywhere (see [PLATFORMS.md](PLATFORMS.md) for the
+full matrix, build commands and store notes):
+
+- **Web / PWA** — `npm run build`, host `dist/`; installable on phones
+  (Add to Home Screen), offline app shell, RPC never cached.
+- **Browser extension** (Chrome/Edge/Brave/Firefox, Manifest V3) —
+  `npm run build:extension`, load `extension/` unpacked. Minimal
+  permissions: `storage` + the exact public RPC/API domains only.
+- **Mobile app** (Android/iOS, Capacitor) — projects in `android/` and
+  `ios/`; `npm run cap:sync`, then Android Studio / Xcode. Store accounts
+  and signing are still to be set up.
+- **PC software** (Windows/macOS/Linux, Electron) — `npm run desktop` to
+  run, `npm run dist:desktop` to package installers. Linux AppImage
+  builds locally; Windows/macOS installers build in CI.
+
 ## Run it locally
 
 ```bash

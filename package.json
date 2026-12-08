@@ -1,0 +1,69 @@
+{
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/ios": "^9.1.1",
+    "@scure/bip32": "1.6.2",
+    "@scure/btc-signer": "1.5.0",
+    "@solana/web3.js": "1.98.4",
+    "buffer": "6.0.3",
+    "ed25519-hd-key": "1.3.0",
+    "ethers": "6.13.4",
+    "qrcode": "1.5.4"
+  },
+  "description": "Open Source Non-custodial Wallet \u2014 a self-custody multichain (EVM, Bitcoin, Solana) web wallet with privacy address rotation. Your keys, your coins.",
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "vite": "5.4.11"
+  },
+  "license": "MIT",
+  "name": "os-non-custodial-wallet",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "preview": "vite preview",
+    "test": "node --test test/wallet.test.js test/platforms.test.js",
+    "build:extension": "node scripts/build-extension.mjs",
+    "cap:sync": "npm run build && cap sync",
+    "desktop": "electron .",
+    "dist:desktop": "npm run build && electron-builder"
+  },
+  "type": "module",
+  "version": "0.1.0",
+  "main": "desktop/main.cjs",
+  "build": {
+    "appId": "org.osnoncustodial.wallet",
+    "productName": "OS Non-custodial Wallet",
+    "files": [
+      "dist/**",
+      "desktop/**",
+      "public/icons/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Finance",
+      "icon": "public/icons/icon-512.png"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "public/icons/icon-512.png"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.finance",
+      "icon": "public/icons/icon-512.png"
+    }
+  }
+}
