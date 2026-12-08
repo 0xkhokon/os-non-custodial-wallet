@@ -11,7 +11,6 @@ export const GAP_LIMIT = 20;
 const DEFAULTS = {
   evm: { shown: 1, opened: false },        // index 0 is shown first
   sol: { shown: 1, opened: false },
-  "btc-testnet": { shown: 1, opened: false },
   "btc-mainnet": { shown: 1, opened: false },
 };
 

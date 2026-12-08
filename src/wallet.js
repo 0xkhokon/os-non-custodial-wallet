@@ -1,15 +1,7 @@
 import { ethers } from "ethers";
 
+// Mainnet only. Ethereum is the default EVM network.
 export const NETWORKS = [
-  {
-    id: "sepolia",
-    name: "Sepolia Testnet",
-    chainId: 11155111,
-    symbol: "ETH",
-    rpcUrl: "https://ethereum-sepolia-rpc.publicnode.com",
-    explorer: "https://sepolia.etherscan.io",
-    testnet: true,
-  },
   {
     id: "ethereum",
     name: "Ethereum Mainnet",
@@ -17,7 +9,6 @@ export const NETWORKS = [
     symbol: "ETH",
     rpcUrl: "https://ethereum-rpc.publicnode.com",
     explorer: "https://etherscan.io",
-    testnet: false,
   },
   {
     id: "polygon",
@@ -26,7 +17,6 @@ export const NETWORKS = [
     symbol: "POL",
     rpcUrl: "https://polygon-bor-rpc.publicnode.com",
     explorer: "https://polygonscan.com",
-    testnet: false,
   },
   {
     id: "bnb",
@@ -35,7 +25,6 @@ export const NETWORKS = [
     symbol: "BNB",
     rpcUrl: "https://bsc-rpc.publicnode.com",
     explorer: "https://bscscan.com",
-    testnet: false,
   },
   {
     id: "arbitrum",
@@ -44,7 +33,6 @@ export const NETWORKS = [
     symbol: "ETH",
     rpcUrl: "https://arbitrum-one-rpc.publicnode.com",
     explorer: "https://arbiscan.io",
-    testnet: false,
   },
   {
     id: "base",
@@ -53,7 +41,6 @@ export const NETWORKS = [
     symbol: "ETH",
     rpcUrl: "https://base-rpc.publicnode.com",
     explorer: "https://basescan.org",
-    testnet: false,
   },
 ];
 

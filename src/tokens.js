@@ -12,9 +12,6 @@ const t = (symbol, name, address, decimals, stable = false) =>
   ({ symbol, name, address, decimals, stable });
 
 export const EVM_TOKENS = {
-  sepolia: [
-    t("USDC", "USD Coin (testnet)", "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238", 6, true),
-  ],
   ethereum: [
     t("USDT", "Tether USD", "0xdAC17F958D2ee523a2206206994597C13D831ec7", 6, true),
     t("USDC", "USD Coin", "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", 6, true),
@@ -57,9 +54,6 @@ export const EVM_TOKENS = {
 };
 
 export const SPL_TOKENS = {
-  "sol-devnet": [
-    { symbol: "USDC", name: "USD Coin (devnet)", mint: "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU", decimals: 6, stable: true },
-  ],
   "sol-mainnet": [
     { symbol: "USDT", name: "Tether USD (SPL)", mint: "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", decimals: 6, stable: true },
     { symbol: "USDC", name: "USD Coin (SPL)", mint: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", decimals: 6, stable: true },

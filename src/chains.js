@@ -13,15 +13,10 @@ function seedBytes(phrase) {
 
 /* ---------------- Bitcoin (BIP84 native SegWit, p2wpkh) ---------------- */
 
+// Mainnet only.
 export const BTC_NETWORKS = [
   {
-    id: "btc-testnet", name: "Bitcoin Testnet", testnet: true, symbol: "tBTC",
-    api: "https://blockstream.info/testnet/api",
-    explorer: "https://blockstream.info/testnet",
-    coinType: 1, network: btc.TEST_NETWORK,
-  },
-  {
-    id: "btc-mainnet", name: "Bitcoin Mainnet", testnet: false, symbol: "BTC",
+    id: "btc-mainnet", name: "Bitcoin Mainnet", symbol: "BTC",
     api: "https://blockstream.info/api",
     explorer: "https://blockstream.info",
     coinType: 0, network: btc.NETWORK,
@@ -165,15 +160,10 @@ export async function broadcastBtc(network, account, prepared) {
 
 /* ---------------- Solana (ed25519, SLIP-0010) ---------------- */
 
+// Mainnet only.
 export const SOL_NETWORKS = [
   {
-    id: "sol-devnet", name: "Solana Devnet", testnet: true, symbol: "SOL",
-    rpcUrl: "https://api.devnet.solana.com",
-    explorer: "https://explorer.solana.com",
-    explorerSuffix: "?cluster=devnet",
-  },
-  {
-    id: "sol-mainnet", name: "Solana Mainnet", testnet: false, symbol: "SOL",
+    id: "sol-mainnet", name: "Solana Mainnet", symbol: "SOL",
     rpcUrl: "https://api.mainnet-beta.solana.com",
     explorer: "https://explorer.solana.com",
     explorerSuffix: "",

@@ -29,11 +29,6 @@ main{max-width:1120px;margin:0 auto;padding:20px 20px 56px}
 .langrow{display:flex;gap:8px;align-items:center;margin-inline-start:auto}
 .langrow label{white-space:nowrap}
 .langrow select{width:auto;margin:0;padding:7px 10px;font-size:13px;border-radius:99px;background:#fff}
-.notice{display:flex;gap:8px;align-items:baseline;background:var(--warn-bg);
-  border:1px solid var(--warn-line);color:var(--warn-ink);border-radius:var(--radius-s);
-  padding:10px 14px;font-size:12.5px;line-height:1.55;margin-top:16px}
-.notice strong{white-space:nowrap}
-
 /* ---------- Cards & controls ---------- */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
   padding:22px;margin-top:16px;box-shadow:var(--shadow)}
@@ -95,7 +90,6 @@ a:hover{text-decoration:underline}
 .account .pill{margin-inline-start:auto}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
 .dot-live{background:var(--accent)}
-.dot-test{background:#d9a514}
 .dot-danger{background:var(--danger)}
 
 .balance-hero{margin-top:20px}
@@ -174,7 +168,6 @@ td.mono{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;word-break:bre
   .dash{grid-template-columns:minmax(0,1fr);gap:0}
   .brand h1{font-size:15px}
   .brand p{display:none}
-  .notice strong{white-space:normal}
   .auth{margin-top:18px}
   .bottomnav{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:20;
     background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 10px 32px rgba(17,19,18,.13);
@@ -323,6 +316,20 @@ td.mono{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;word-break:bre
 .settings-row .settings-val{margin-inline-start:auto;color:var(--muted);font-size:13px;
   display:inline-flex;align-items:center;gap:8px;text-align:end}
 .settings-row button{margin-inline-start:auto;flex:none}
+/* User profile photo avatar */
+.avatar-img{display:block;width:100%;height:100%;object-fit:cover}
+.account .avatar .avatar-img{border-radius:50%}
+.settings-head .hero-logo.avatar-round{border-radius:50%}
+.settings-head .hero-logo .avatar-img{border-radius:50%}
+.avatar-row{display:flex;align-items:center;gap:14px;margin:6px 0 4px}
+.avatar-preview{width:56px;height:56px;border-radius:50%;overflow:hidden;flex:none;
+  display:block;background:#002d2a}
+.avatar-preview svg{display:block;width:100%;height:100%}
+.avatar-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.avatar-upload{display:inline-block;cursor:pointer;padding:7px 14px;font-size:13px;
+  font-weight:620;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--ink)}
+.avatar-upload:hover{background:#f1f2f1}
+.avatar-actions button.ghost{width:auto;margin-top:0;padding:7px 14px}
 @media (max-width:900px){
   .bottomnav button{font-size:10.5px}
   .settings-card-main{padding:6px 18px 12px}
@@ -358,3 +365,14 @@ td.mono{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;word-break:bre
   .home-asset .spark{width:46px}
   .home-asset .a-val{min-width:92px;margin-inline-start:10px}
 }
+
+/* AI Agent trading */
+.agent-hero{display:grid;place-items:center;background:#002d2a;color:#e6c584;border-radius:20px}
+.agent-hero svg{width:34px;height:34px}
+.agent-risk{margin:14px 0}
+.agent-coins{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.agent-coin{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#e3e6e3);border-radius:99px;padding:7px 13px;font-size:13.5px;font-weight:600;cursor:pointer}
+.agent-paper{display:flex;align-items:center;gap:8px;margin:12px 0;font-weight:600}
+.proposal{border:1px solid var(--line,#e3e6e3);border-radius:16px;padding:14px 16px;margin:10px 0}
+.proposal-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.proposal p{margin:8px 0}
