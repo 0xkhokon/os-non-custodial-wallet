@@ -18,6 +18,11 @@ import {
   loadRotation, saveRotation, currentIndex, openReceiveIndex, shownIndices, scanIndices, GAP_LIMIT,
 } from "./rotation.js";
 import { donationAddressFor } from "./foundation.js";
+import {
+  tokensForNetwork, saveCustomToken, erc20Balance, fetchErc20Metadata,
+  prepareErc20Send, sendPreparedErc20, splBalance, fetchSplMetadata,
+  prepareSplSend, sendPreparedSpl, formatTokenAmount,
+} from "./tokens.js";
 import { installAutoLock } from "./autolock.js";
 import { LANGUAGES, t, loadLanguage, saveLanguage, isRtlLanguage } from "./i18n.js";
 
@@ -34,7 +39,11 @@ let btcNetwork = BTC_NETWORKS[0];   // Bitcoin testnet by default
 let solNetwork = SOL_NETWORKS[0];   // Solana devnet by default
 let sendFromIndex = { evm: 0, sol: 0 };
 let pendingSend = null;
-let view = "receive"; // "receive" | "send" | "addresses" | "foundation"
+let view = "receive"; // "receive" | "send" | "addresses" | "foundation" | "detail" | "settings"
+let settingsSeedShown = false;
+let hideBalance = false; // seed backup visible only after password re-entry
+const WALLET_VERSION = "0.1.0";
+let selectedToken = null; // null = native coin; otherwise a token registry entry
 let lang = loadLanguage();
 const tr = (key, vars) => t(lang, key, vars);
 function applyLanguage() {
@@ -54,7 +63,7 @@ function openReceive() {
   return idx;
 }
 function enterWallet() {
-  view = "receive";
+  view = "home";
   openReceive();
   renderDashboard();
 }
@@ -70,6 +79,8 @@ function lockWallet() {
   lockEpoch += 1;
   mnemonic = null;
   pendingSend = null;
+  settingsSeedShown = false;
+  view = "receive";
   rerender = () => renderWelcome();
   renderWelcome();
 }
@@ -85,32 +96,125 @@ const CHAIN_MARK = {
   btc: `<svg class="chainmark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f7931a"/><text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">\u20bf</text></svg>`,
   sol: `<svg class="chainmark" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h13l-3 3.4H3Z" fill="#9945ff"/><path d="M3 10.3h13l-3 3.4H0Z" fill="#19b5a6" transform="translate(3 0)"/><path d="M6 15.6h13l-3 3.4H3Z" fill="#14f195"/></svg>`,
 };
+const ICON = {
+  receive: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 10 6 6 6-6"/><path d="M4 21h16"/></svg>`,
+  send: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14"/><path d="M21 3 14 21l-4-7-7-4Z"/></svg>`,
+  home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 11 8-7 8 7"/><path d="M6 9.5V21h12V9.5"/></svg>`,
+  list: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1" fill="currentColor" stroke="none"/></svg>`,
+  shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6Z"/><path d="m9 12 2 2 4-4"/></svg>`,
+  lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`,
+  eye: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  trade: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 5-6 4 3 6-8"/><path d="M15 6h4v4"/></svg>`,
+  card: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/></svg>`,
+  gear: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>`,
+  chev: `<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>`,
+};
 function header() {
   return `
-  <div class="langrow">
-    <label for="lang">${esc(tr("language"))}</label>
-    <select id="lang">
-      ${LANGUAGES.map((l) => `<option value="${l.code}" ${l.code === lang ? "selected" : ""}>${esc(l.name)}</option>`).join("")}
-    </select>
+  <div class="topbar">
+    <div class="brand">
+      <button type="button" class="mark logo-btn" data-logo-settings aria-label="${esc(tr("openSettings"))}" title="${esc(tr("settings"))}">${LOGO_SVG}</button>
+      <div>
+        <h1>Open Source Non-custodial Wallet</h1>
+        <p><span class="short">OS Non-custodial Wallet</span> · ${esc(tr("tagline"))}</p>
+      </div>
+    </div>
+    <div class="langrow">
+      <label for="lang">${esc(tr("language"))}</label>
+      <select id="lang">
+        ${LANGUAGES.map((l) => `<option value="${l.code}" ${l.code === lang ? "selected" : ""}>${esc(l.name)}</option>`).join("")}
+      </select>
+    </div>
   </div>
-  <div class="brand">
-    <div class="mark">${LOGO_SVG}</div>
-    <h1>Open Source Non-custodial Wallet</h1>
-    <p><span class="short">OS Non-custodial Wallet</span> · ${esc(tr("tagline"))}</p>
-  </div>
-  <div class="warn"><strong>${esc(tr("unauditedTitle"))}</strong>
-  ${esc(tr("unauditedBody"))}</div>`;
+  <div class="notice"><strong>${esc(tr("unauditedTitle"))}</strong>
+  <span>${esc(tr("unauditedBody"))}</span></div>`;
 }
 // Re-render hook: each screen registers how to redraw itself in a new
 // language without side effects (in particular, no fresh receive address).
 let rerender = () => renderWelcome();
-function wireLanguage() {
-  const sel = document.getElementById("lang");
-  if (sel) sel.onchange = (e) => {
-    lang = saveLanguage(e.target.value);
-    applyLanguage();
-    rerender();
-  };
+function wireLanguage(backFn = null) {
+  for (const id of ["lang", "settings-lang"]) {
+    const sel = document.getElementById(id);
+    if (sel) sel.onchange = (e) => {
+      lang = saveLanguage(e.target.value);
+      applyLanguage();
+      settingsSeedShown = false;
+      rerender();
+    };
+  }
+  // Clicking the logo anywhere (header, sidebar, welcome hero, account
+  // avatar) opens Settings. On locked screens a limited settings page
+  // is shown (no seed/password actions until unlock); a backFn keeps
+  // e.g. a pending send confirmation intact.
+  document.querySelectorAll("[data-logo-settings]").forEach((b) => {
+    b.onclick = () => openSettings(backFn);
+  });
+}
+function openSettings(backFn = null) {
+  settingsSeedShown = false;
+  if (mnemonic && !backFn) {
+    view = "settings";
+    sheetOpen = false;
+    renderDashboard();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else {
+    renderSettingsLocked(backFn || (() => renderWelcome()));
+  }
+}
+function languageOptions() {
+  return LANGUAGES.map((l) =>
+    `<option value="${l.code}" ${l.code === lang ? "selected" : ""}>${esc(l.name)}</option>`).join("");
+}
+function settingsInfoSections(cfg) {
+  const nets = cfg ? [
+    ["EVM", evmNetwork], ["Bitcoin", btcNetwork], ["Solana", solNetwork],
+  ] : [["EVM", NETWORKS[0]], ["Bitcoin", BTC_NETWORKS[0]], ["Solana", SOL_NETWORKS[0]]];
+  return `
+  <section class="settings-sec">
+    <h3>${esc(tr("language"))}</h3>
+    <select id="settings-lang" aria-label="${esc(tr("language"))}">${languageOptions()}</select>
+  </section>
+  <section class="settings-sec">
+    <h3>${esc(tr("networksInfo"))}</h3>
+    <p>${esc(tr("networksInfoBody"))}</p>
+    ${nets.map(([name, n]) => `<div class="settings-row">
+      <span class="s-t">${esc(name)}</span>
+      <span class="settings-val">${esc(tr("currentNetwork"))}: ${esc(n.name)}
+        <span class="badge ${n.testnet ? "" : "old"}">${n.testnet ? esc(tr("testnet")) : "Mainnet"}</span></span>
+    </div>`).join("")}
+  </section>
+  <section class="settings-sec">
+    <h3>${esc(tr("privacy"))}</h3>
+    <p>${esc(tr("privacyNotes"))}</p>
+  </section>
+  <section class="settings-sec">
+    <h3>${esc(tr("about"))}</h3>
+    <div class="settings-row"><span class="s-t">OS Non-custodial Wallet</span>
+      <span class="settings-val">${esc(tr("version"))} ${WALLET_VERSION}</span></div>
+    <p>${esc(tr("aboutBody"))}</p>
+    <p><a target="_blank" rel="noopener" href="https://github.com/0xkhokon/os-non-custodial-wallet">github.com/0xkhokon/os-non-custodial-wallet</a></p>
+  </section>`;
+}
+function renderSettingsLocked(backFn, message = "", isError = false) {
+  app.innerHTML = `${header()}
+  <div class="card auth settings-card">
+    <div class="settings-head">
+      <button type="button" class="hero-logo logo-btn" data-logo-settings aria-label="${esc(tr("settings"))}">${LOGO_SVG}</button>
+      <div><h2>${esc(tr("settings"))}</h2><p>${esc(tr("settingsSub"))}</p></div>
+    </div>
+    ${settingsInfoSections(null)}
+    <section class="settings-sec">
+      <h3>${esc(tr("security"))}</h3>
+      <p>${esc(tr("autoLockExplain"))}</p>
+      <p>${esc(tr("unlockForSecurity"))}</p>
+    </section>
+    <button class="ghost" id="settings-back">${esc(tr("back"))}</button>
+    ${message ? `<div class="${isError ? "error" : "ok"}">${esc(message)}</div>` : ""}
+  </div>
+  <p class="footer">${esc(tr("footer"))}</p>`;
+  rerender = () => renderSettingsLocked(backFn, message, isError);
+  wireLanguage(backFn);
+  document.getElementById("settings-back").onclick = () => backFn();
 }
 
 function errorBox(msg) {
@@ -122,7 +226,8 @@ function errorBox(msg) {
 function renderWelcome(error = "") {
   const exists = hasVault();
   app.innerHTML = `${header()}
-  <div class="card">
+  <div class="card auth">
+    <button type="button" class="hero-logo logo-btn" data-logo-settings aria-label="${esc(tr("openSettings"))}" title="${esc(tr("settings"))}">${LOGO_SVG}</button>
     <h2>${esc(exists ? tr("welcomeBack") : tr("welcomeTitle"))}</h2>
     <p>${esc(tr("welcomeBody"))}</p>
     <p>${esc(tr("privacyBody"))}</p>
@@ -138,7 +243,7 @@ function renderWelcome(error = "") {
   <p class="footer">${esc(tr("footer"))}</p>`;
 
   rerender = () => renderWelcome(error);
-  wireLanguage();
+  wireLanguage(() => renderWelcome(error));
   if (exists) {
     document.getElementById("unlock").onclick = async () => {
       const pw = document.getElementById("pw").value;
@@ -185,7 +290,7 @@ async function saveWithPassword(phrase) {
 function renderCreate(phrase, error = "") {
   const words = phrase.split(" ");
   app.innerHTML = `${header()}
-  <div class="card">
+  <div class="card auth">
     <h2>${esc(tr("writeSeed"))}</h2>
     <p>${esc(tr("seedBody"))}</p>
     <div class="words">${words.map((w, i) => `<span><b>${i + 1}</b>${esc(w)}</span>`).join("")}</div>
@@ -197,7 +302,7 @@ function renderCreate(phrase, error = "") {
     ${errorBox(error)}
   </div>`;
   rerender = () => renderCreate(phrase, error);
-  wireLanguage();
+  wireLanguage(() => renderCreate(phrase, error));
   const save = document.getElementById("save");
   document.getElementById("written").onchange = (e) => { save.disabled = !e.target.checked; };
   save.onclick = async () => {
@@ -208,7 +313,7 @@ function renderCreate(phrase, error = "") {
 
 function renderImport(error = "") {
   app.innerHTML = `${header()}
-  <div class="card">
+  <div class="card auth">
     <h2>${esc(tr("importTitle"))}</h2>
     <p>${esc(tr("importBody"))}</p>
     <label for="phrase">${esc(tr("seedPhrase"))}</label>
@@ -220,7 +325,7 @@ function renderImport(error = "") {
     ${errorBox(error)}
   </div>`;
   rerender = () => renderImport(error);
-  wireLanguage();
+  wireLanguage(() => renderImport(error));
   document.getElementById("save").onclick = async () => {
     const phrase = document.getElementById("phrase").value.trim().toLowerCase().replace(/\s+/g, " ");
     if (!isValidMnemonic(phrase)) {
@@ -234,134 +339,637 @@ function renderImport(error = "") {
 
 /* ---------------- Dashboard ---------------- */
 
-function chainConfig() {
-  if (tab === "evm") {
+function configFor(id) {
+  if (id === "evm") {
     return {
-      key: "evm", networks: NETWORKS, network: evmNetwork,
+      id, key: "evm", networks: NETWORKS, network: evmNetwork,
       setNetwork: (n) => { evmNetwork = n; },
       addressAt: (i) => walletFromMnemonic(mnemonic, i).address,
       pathAt: (i) => `m/44'/60'/0'/0/${i}`,
     };
   }
-  if (tab === "btc") {
+  if (id === "btc") {
     return {
-      key: btcNetwork.id, networks: BTC_NETWORKS, network: btcNetwork,
+      id, key: btcNetwork.id, networks: BTC_NETWORKS, network: btcNetwork,
       setNetwork: (n) => { btcNetwork = n; },
       addressAt: (i) => btcAccountFromMnemonic(mnemonic, btcNetwork, i).address,
       pathAt: (i) => `m/84'/${btcNetwork.coinType}'/0'/0/${i}`,
     };
   }
   return {
-    key: "sol", networks: SOL_NETWORKS, network: solNetwork,
+    id, key: "sol", networks: SOL_NETWORKS, network: solNetwork,
     setNetwork: (n) => { solNetwork = n; },
     addressAt: (i) => solKeypairFromMnemonic(mnemonic, i).publicKey.toBase58(),
     pathAt: (i) => `m/44'/501'/${i}'/0'`,
   };
 }
+function chainConfig() { return configFor(tab); }
 
-async function balanceAt(cfg, index) {
+async function balanceAtFor(id, cfg, index) {
   const address = cfg.addressAt(index);
-  if (tab === "evm") {
+  if (id === "evm") {
     const b = await getBalance(cfg.network, address);
     return { formatted: Number(b.formatted).toFixed(6), symbol: cfg.network.symbol };
   }
-  if (tab === "sol") {
+  if (id === "sol") {
     const b = await solBalance(cfg.network, address);
     return { formatted: b.formatted, symbol: "SOL" };
   }
   throw new Error("BTC balances are scanned separately.");
+}
+async function balanceAt(cfg, index) { return balanceAtFor(tab, cfg, index); }
+
+/* Real per-chain totals for the holdings list. Cached per network so
+   re-renders do not re-scan every chain; Refresh clears the cache.
+   No prices are fetched, so amounts stay in coin units — never an
+   invented fiat value. */
+const assetTotals = new Map();
+async function totalFor(id) {
+  const cfg = configFor(id);
+  const cacheKey = `${id}:${cfg.network.id}`;
+  if (assetTotals.has(cacheKey)) return assetTotals.get(cacheKey);
+  let result;
+  if (id === "btc") {
+    const accounts = scanIndices(rotation, cfg.key)
+      .map((i) => btcAccountFromMnemonic(mnemonic, btcNetwork, i));
+    const scan = await btcScanBalances(btcNetwork, accounts);
+    result = { amount: scan.totalFormatted, symbol: btcNetwork.symbol };
+  } else {
+    const shown = shownIndices(rotation, cfg.key);
+    const parts = await Promise.all(shown.map(async (i) => {
+      try { return Number((await balanceAtFor(id, cfg, i)).formatted); }
+      catch { return 0; }
+    }));
+    result = { amount: parts.reduce((a, b) => a + b, 0).toFixed(6), symbol: cfg.network.symbol };
+  }
+  assetTotals.set(cacheKey, result);
+  return result;
+}
+function loadAssetTotals() {
+  for (const id of ["evm", "btc", "sol"]) {
+    totalFor(id).then(({ amount, symbol }) => {
+      const el = document.getElementById(`asset-amt-${id}`);
+      if (el) el.innerHTML = `${esc(amount)} <span class="a-sym">${esc(symbol)}</span>`;
+    }).catch(() => {
+      const el = document.getElementById(`asset-amt-${id}`);
+      if (el) el.textContent = "—";
+    });
+  }
+}
+/* Huge balance with a muted decimal part, like a banking app —
+   but the number itself is the real on-chain coin amount. */
+function balanceHtml(amount, symbol) {
+  if (hideBalance) return `<span class="dec">••••••</span>`;
+  const [whole, frac] = String(amount).split(".");
+  const grouped = Number(whole).toLocaleString("en-US");
+  return `${esc(grouped)}${frac ? `<span class="dec">.${esc(frac)}</span>` : ""}<span class="sym">${esc(symbol)}</span>`;
+}
+
+function curSymbol(cfg) { return selectedToken ? selectedToken.symbol : cfg.network.symbol; }
+async function tokenTotal(token, cfg) {
+  const shown = shownIndices(rotation, cfg.key);
+  let raw = 0n;
+  for (const i of shown) {
+    try {
+      const b = tab === "sol"
+        ? await splBalance(cfg.network, token, cfg.addressAt(i))
+        : await erc20Balance(cfg.network, token, cfg.addressAt(i));
+      raw += b.raw;
+    } catch { /* one address failing must not hide the rest */ }
+  }
+  return { raw, formatted: formatTokenAmount(raw, token.decimals) };
+}
+const tokenTotals = new Map();
+function loadTokenBalances(cfg) {
+  if (tab === "btc") return;
+  const tokens = tokensForNetwork(tab, cfg.network.id);
+  tokens.forEach((token, idx) => {
+    const key = `${cfg.network.id}:${token.address || token.mint}`;
+    const apply = (formatted) => {
+      const el = document.getElementById(`token-amt-${idx}`);
+      if (el) el.innerHTML = `${esc(formatted)} <span class="a-sym">${esc(token.symbol)}</span>`;
+    };
+    if (tokenTotals.has(key)) { apply(tokenTotals.get(key)); return; }
+    tokenTotal(token, cfg).then(({ formatted }) => {
+      tokenTotals.set(key, formatted); apply(formatted);
+    }).catch(() => {
+      const el = document.getElementById(`token-amt-${idx}`);
+      if (el) el.textContent = "—";
+    });
+  });
+}
+const TOKEN_COLORS = { USDT:"#26a17b", USDC:"#2775ca", "USDC.e":"#2775ca", DAI:"#f5ac37",
+  BUSD:"#f0b90b", WETH:"#627eea", WBTC:"#f7931a", BTCB:"#f7931a", WBNB:"#f0b90b",
+  LINK:"#2a5ada", UNI:"#ff007a", ARB:"#28a0f0", ETH:"#627eea" };
+function tokenIcon(token) {
+  const color = TOKEN_COLORS[token.symbol] || "#5f6a63";
+  const label = token.stable ? "$" : token.symbol.slice(0, 2);
+  return `<span class="coin token-coin" style="background:${color}">${esc(label)}</span>`;
+}
+const ASSETS = [
+  { id: "btc", name: "Bitcoin" },
+  { id: "evm", name: "Ethereum" },
+  { id: "sol", name: "Solana" },
+];
+let sheetOpen = false;
+let chartRange = "1M";
+/* Deterministic illustrative line (NOT market data): the wallet has no
+   price feed, and the caption under the chart says so plainly. */
+function illustrativeChart(range) {
+  const seeds = { "1D": 7, "1W": 13, "1M": 29, "1Y": 41, "Max": 53 };
+  let x = seeds[range] || 29;
+  const pts = [];
+  for (let i = 0; i <= 40; i++) {
+    x = (x * 9301 + 49297) % 233280;
+    const r = x / 233280;
+    const y = 78 - i * 0.85 - Math.sin(i / 4.2) * 13 - r * 16;
+    pts.push(`${(i * 10).toFixed(0)},${Math.max(8, Math.min(96, y)).toFixed(1)}`);
+  }
+  return `<svg class="chart" viewBox="0 0 400 104" preserveAspectRatio="none" aria-hidden="true">
+    <polyline points="${pts.join(" ")}" fill="none" stroke="#4b5570" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`;
+}
+function navItems() {
+  // Reference bottom-nav shape (Home / Trade / Card / Search), mapped to
+  // real wallet functions: Home / Send / Receive / Settings.
+  return [
+    ["home", tr("home"), ICON.home],
+    ["send", tr("send"), ICON.trade],
+    ["receive", tr("receive"), ICON.card],
+    ["settings", tr("settings"), ICON.gear],
+  ];
+}
+function sideNavItems() {
+  return [
+    ["home", tr("home"), ICON.home],
+    ["receive", tr("receive"), ICON.receive],
+    ["send", tr("send"), ICON.send],
+    ["addresses", tr("addresses"), ICON.list],
+    ["foundation", tr("foundation"), ICON.shield],
+    ["settings", tr("settings"), ICON.gear],
+  ];
+}
+function isNavActive(id) {
+  if (id === "home") return view === "home" || view === "detail";
+  return view === id;
+}
+function sparkline(seedText) {
+  let x = 0;
+  for (const c of seedText) x = (x * 31 + c.charCodeAt(0)) % 9973;
+  const pts = [];
+  for (let i = 0; i <= 12; i++) {
+    x = (x * 9301 + 49297) % 233280;
+    pts.push(`${i * 5},${(8 + (x / 233280) * 14).toFixed(1)}`);
+  }
+  return `<svg class="spark" viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(" ")}" fill="none" stroke="#8a918c" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+}
+function stableTokens() {
+  return tokensForNetwork("evm", evmNetwork.id).filter((t) => t.stable);
+}
+function loadStableBalances() {
+  const cfg = configFor("evm");
+  stableTokens().forEach((token, idx) => {
+    const key = `${cfg.network.id}:${token.address || token.mint}`;
+    const apply = (formatted) => {
+      const el = document.getElementById(`stable-amt-${idx}`);
+      if (el) el.innerHTML = `${esc(formatted)} <span class="a-sym">${esc(token.symbol)}</span>`;
+    };
+    if (tokenTotals.has(key)) { apply(tokenTotals.get(key)); return; }
+    const prevTab = tab;
+    // tokenTotal reads the global tab for SPL vs ERC-20; stables here are ERC-20.
+    tab = "evm";
+    tokenTotal(token, cfg).then(({ formatted }) => {
+      tokenTotals.set(key, formatted); apply(formatted);
+    }).catch(() => {
+      const el = document.getElementById(`stable-amt-${idx}`);
+      if (el) el.textContent = "—";
+    }).finally(() => { tab = prevTab; });
+  });
+}
+async function evmTotalOn(network) {
+  const shown = shownIndices(rotation, "evm");
+  const cfg = configFor("evm");
+  const parts = await Promise.all(shown.map(async (i) => {
+    try { return Number((await getBalance(network, cfg.addressAt(i))).formatted); }
+    catch { return 0; }
+  }));
+  return parts.reduce((a, b) => a + b, 0).toFixed(6);
+}
+function loadCryptoTotals() {
+  const bnbNet = NETWORKS.find((n) => n.id === "bnb");
+  const ethNet = evmNetwork.id === "bnb" ? NETWORKS.find((n) => n.id === "ethereum") : evmNetwork;
+  const jobs = [
+    ["eth", () => evmTotalOn(ethNet), ethNet.symbol],
+    ["bnb", () => evmTotalOn(bnbNet), "BNB"],
+  ];
+  for (const [id, fn, symbol] of jobs) {
+    fn().then((amount) => {
+      const el = document.getElementById(`asset-amt-${id}`);
+      if (el) el.innerHTML = `${esc(amount)} <span class="a-sym">${esc(symbol)}</span>`;
+    }).catch(() => {
+      const el = document.getElementById(`asset-amt-${id}`);
+      if (el) el.textContent = "—";
+    });
+  }
+}
+function homeSections(cfg) {
+  const bnbNet = NETWORKS.find((n) => n.id === "bnb");
+  const ethNet = evmNetwork.id === "bnb" ? NETWORKS.find((n) => n.id === "ethereum") : evmNetwork;
+  const cryptoRows = [
+    { id: "btc", name: "Bitcoin", sub: btcNetwork.name },
+    { id: "eth", name: "Ethereum", sub: ethNet.name },
+    { id: "sol", name: "Solana", sub: solNetwork.name },
+    { id: "bnb", name: "BNB Chain", sub: bnbNet.name },
+  ];
+  const extraTokens = tab === "btc" ? [] :
+    tokensForNetwork(tab, cfg.network.id).filter((t) => !t.stable);
+  return `
+  <section class="home-section">
+    <h3>${esc(tr("stablecoins"))}</h3>
+    ${stableTokens().map((token, idx) => `
+      <button class="asset home-asset" data-stable="${idx}">
+        ${tokenIcon(token)}
+        <span class="a-name">${esc(token.symbol)}</span>
+        ${sparkline(token.symbol)}
+        <span class="a-val"><span class="a-amt" id="stable-amt-${idx}">…</span>
+        <br><span class="a-sub">${esc(evmNetwork.name)}</span></span>
+      </button>`).join("")}
+  </section>
+  <section class="home-section">
+    <h3>${esc(tr("crypto"))}</h3>
+    ${cryptoRows.map((a) => `
+      <button class="asset home-asset" data-crypto="${a.id}">
+        <span class="coin coin-${a.id === "eth" || a.id === "bnb" ? "evm" : a.id}">${a.id === "bnb"
+          ? `<span class="bnb-mark">◆</span>` : CHAIN_MARK[a.id === "eth" ? "evm" : a.id]}</span>
+        <span class="a-name">${esc(a.name)}</span>
+        ${sparkline(a.name)}
+        <span class="a-val"><span class="a-amt" id="asset-amt-${a.id}">…</span>
+        <br><span class="a-sub">${esc(a.sub)}</span></span>
+      </button>`).join("")}
+    ${extraTokens.map((token) => {
+      const idx = tokensForNetwork(tab, cfg.network.id).indexOf(token);
+      return `
+      <button class="asset home-asset" data-token="${idx}">
+        ${tokenIcon(token)}
+        <span class="a-name">${esc(token.symbol)}</span>
+        ${sparkline(token.symbol)}
+        <span class="a-val"><span class="a-amt" id="token-amt-${idx}">…</span>
+        <br><span class="a-sub">${esc(token.name)}</span></span>
+      </button>`;
+    }).join("")}
+    ${tab !== "btc" ? `
+    <div class="add-token">
+      <label for="custom-token">${esc(tr("contractAddress"))}</label>
+      <div class="row">
+        <input id="custom-token" autocomplete="off" spellcheck="false" placeholder="${tab === "sol" ? "Mint address" : "0x…"}" />
+        <button class="small" id="add-token">${esc(tr("addToken"))}</button>
+      </div>
+      <div id="add-token-msg"></div>
+    </div>` : ""}
+  </section>`;
+}
+
+function settingsMain(cfg) {
+  const words = settingsSeedShown && mnemonic ? mnemonic.split(" ") : [];
+  return `
+  <div class="settings-head settings-head-main">
+    <button type="button" class="hero-logo logo-btn" data-logo-settings aria-label="${esc(tr("settings"))}">${LOGO_SVG}</button>
+    <div><h2>${esc(tr("settings"))}</h2><p>${esc(tr("settingsSub"))}</p></div>
+  </div>
+  <section class="card settings-card-main">
+    ${settingsInfoSections(cfg)}
+    <section class="settings-sec">
+      <h3>${esc(tr("security"))}</h3>
+      <p>${esc(tr("autoLockExplain"))}</p>
+      <h4>${esc(tr("changePassword"))}</h4>
+      <label for="pw-current">${esc(tr("currentPassword"))}</label>
+      <input id="pw-current" type="password" autocomplete="current-password" />
+      <label for="pw-new">${esc(tr("newPassword"))}</label>
+      <input id="pw-new" type="password" autocomplete="new-password" />
+      <label for="pw-new2">${esc(tr("repeatPassword"))}</label>
+      <input id="pw-new2" type="password" autocomplete="new-password" />
+      <button class="primary" id="change-pw">${esc(tr("changePassword"))}</button>
+      <div id="change-pw-msg"></div>
+      <h4>${esc(tr("backupSeed"))}</h4>
+      <p>${esc(tr("backupSeedBody"))}</p>
+      ${settingsSeedShown ? `
+        <div class="words">${words.map((w, i) => `<span><b>${i + 1}</b>${esc(w)}</span>`).join("")}</div>
+        <button class="ghost" id="hide-seed">${esc(tr("hideSeed"))}</button>`
+      : `
+        <label for="pw-seed">${esc(tr("enterPasswordToShow"))}</label>
+        <input id="pw-seed" type="password" autocomplete="current-password" />
+        <button class="primary" id="show-seed">${esc(tr("showSeed"))}</button>
+        <div id="show-seed-msg"></div>`}
+    </section>
+    <section class="settings-sec">
+      <div class="settings-row"><span class="s-t">${esc(tr("addresses"))}</span>
+        <button class="small" data-settings-go="addresses">${esc(tr("viewAddresses"))}</button></div>
+      <div class="settings-row"><span class="s-t">${esc(tr("foundation"))}</span>
+        <button class="small" data-settings-go="foundation">${esc(tr("viewFoundation"))}</button></div>
+      <p>${esc(tr("zeroFee"))}</p>
+      ${donationAddressFor(tab) ? "" : `<p>${esc(tr("donateNotOpen"))}</p>`}
+    </section>
+  </section>`;
+}
+function wireSettings() {
+  const changeBtn = document.getElementById("change-pw");
+  if (changeBtn) changeBtn.onclick = async () => {
+    const msg = document.getElementById("change-pw-msg");
+    const current = document.getElementById("pw-current").value;
+    const next = document.getElementById("pw-new").value;
+    const next2 = document.getElementById("pw-new2").value;
+    const epoch = lockEpoch;
+    try {
+      if (next.length < 8) throw new Error("Password must be at least 8 characters.");
+      if (next !== next2) throw new Error("Passwords do not match.");
+      // Verify the current password against the stored vault before
+      // re-encrypting; the seed itself never changes.
+      const phrase = await decryptVault(loadVault(), current);
+      if (phrase !== mnemonic) throw new Error("Wrong password. Please try again.");
+      const vault = await encryptVault(mnemonic, next);
+      if (epoch !== lockEpoch || !mnemonic) return; // auto-locked meanwhile
+      saveVault(vault);
+      msg.innerHTML = `<div class="ok">${esc(tr("passwordChanged"))}</div>`;
+      for (const id of ["pw-current", "pw-new", "pw-new2"]) document.getElementById(id).value = "";
+    } catch (e) {
+      if (msg) msg.innerHTML = `<div class="error">${esc(e.message)}</div>`;
+    }
+  };
+  const showBtn = document.getElementById("show-seed");
+  if (showBtn) showBtn.onclick = async () => {
+    const msg = document.getElementById("show-seed-msg");
+    const pw = document.getElementById("pw-seed").value;
+    const epoch = lockEpoch;
+    try {
+      const phrase = await decryptVault(loadVault(), pw);
+      if (epoch !== lockEpoch || !mnemonic) return;
+      if (phrase !== mnemonic) throw new Error("Wrong password. Please try again.");
+      settingsSeedShown = true;
+      renderDashboard();
+    } catch (e) {
+      if (msg) msg.innerHTML = `<div class="error">${esc(e.message)}</div>`;
+    }
+  };
+  const hideBtn = document.getElementById("hide-seed");
+  if (hideBtn) hideBtn.onclick = () => { settingsSeedShown = false; renderDashboard(); };
+  document.querySelectorAll("[data-settings-go]").forEach((b) => {
+    b.onclick = () => { settingsSeedShown = false; view = b.dataset.settingsGo; renderDashboard(); };
+  });
 }
 
 function renderDashboard(message = "", isError = false) {
   const cfg = chainConfig();
   const cur = currentIndex(rotation, cfg.key);
   const curAddress = cfg.addressAt(cur);
+  const assetName = ASSETS.find((a) => a.id === tab).name;
   const mainnetWarn = !cfg.network.testnet
     ? `<div class="warn"><strong><span class="dot dot-danger" aria-hidden="true"></span> ${esc(tr("mainnetWarn", { network: cfg.network.name }))}</strong></div>`
     : "";
 
+  const panel = view === "foundation" || view === "settings" ? foundationCard(cfg)
+    : view === "send" ? `
+    <div class="card panel send-panel" id="panel">
+      <div class="send-head">
+        <div class="coin coin-${tab}">${CHAIN_MARK[tab]}</div>
+        <div>
+          <h2>${esc(tr("sendTitle", { symbol: curSymbol(cfg) }))}</h2>
+          <p>${esc(cfg.network.name)}</p>
+        </div>
+      </div>
+      ${tab !== "btc" ? `
+      <label for="from">${esc(tr("fromAddress"))}</label>
+      <select id="from">
+        ${shownIndices(rotation, cfg.key).map((i) =>
+          `<option value="${i}" ${sendFromIndex[tab] === i ? "selected" : ""}>#${i} — ${esc(short(cfg.addressAt(i)))}</option>`).join("")}
+      </select>
+      <p>${esc(tr("freshNote"))}</p>` :
+      `<p>${esc(tr("btcSendNote"))}</p>`}
+      <label for="to">${esc(tr("recipient"))}</label>
+      <input id="to" autocomplete="off" spellcheck="false" placeholder="${tab === "evm" ? "0x…" : tab === "btc" ? (btcNetwork.testnet ? "tb1…" : "bc1…") : "Solana address"}" />
+      <div class="amount-display">
+        <span id="amount-display">0</span><span class="amount-sym">${esc(curSymbol(cfg))}</span>
+      </div>
+      <p class="available">${esc(tr("available"))}: <span id="available-amt">…</span></p>
+      <div class="chips">
+        <span class="chip">${esc(tr("freshAddressOn"))}</span>
+        <span class="chip">${esc(tr("zeroFeeShort"))}</span>
+        <span class="chip">${esc(tr("autoLockOn"))}</span>
+      </div>
+      <input id="amount" inputmode="decimal" placeholder="0.01" aria-label="${esc(tr("amount", { symbol: curSymbol(cfg) }))}" />
+      <div class="keypad" aria-hidden="false">
+        ${["1","2","3","4","5","6","7","8","9",".","0","⌫"].map((k) =>
+          `<button type="button" data-key="${k}" aria-label="${k === "⌫" ? "Delete" : k}">${k}</button>`).join("")}
+      </div>
+      <button class="primary" id="review">${esc(tr("review"))}</button>
+      <div id="send-msg"></div>
+    </div>`
+    : view === "addresses" ? `
+    <div class="card panel" id="panel">
+      <div class="panel-title"><h2>${esc(tr("yourAddresses"))}</h2></div>
+      <p>${esc(cfg.network.name)} · ${esc(cfg.pathAt(cur))}</p>
+      <div id="history-area"><p>${esc(tr("loadingBalances"))}</p></div>
+    </div>`
+    : `
+    <div class="card panel qr-panel" id="panel">
+      <div class="qr-title">
+        <span class="coin coin-${tab}">${CHAIN_MARK[tab]}</span>
+        <h2>${esc(tr("onNetwork", { symbol: curSymbol(cfg), network: cfg.network.name }))}</h2>
+      </div>
+      <p class="qr-sub">${cfg.network.testnet ? esc(tr("testnet")) : "Mainnet"} · ${esc(tr("zeroFeeShort"))}</p>
+      <img class="qr" id="qr" alt="QR code for your receiving address" />
+      <div class="addr qr-addr">${esc(curAddress)}</div>
+      <p class="qr-caption">${esc(tr("freshPrivateCaption"))}</p>
+      ${selectedToken ? `<p class="qr-caption">${esc(tr("tokenNote"))}</p>` : ""}
+      <div class="row">
+        <button class="small" id="copy">${esc(tr("copyAddress"))}</button>
+        <span class="spacer"></span>
+        <a target="_blank" rel="noopener" href="${explorerAddressUrl(cfg, curAddress)}">${esc(tr("explorer"))}</a>
+      </div>
+    </div>`;
+
+  const detail = view === "detail" ? `
+    <section class="card detail-card">
+      <div class="detail-head">
+        <span class="coin coin-${tab}">${CHAIN_MARK[tab]}</span>
+        <div>
+          <div class="a-name">${esc(selectedToken ? selectedToken.name : assetName)}</div>
+          <div class="a-sub">${esc(curSymbol(cfg))} · ${esc(cfg.network.name)}</div>
+        </div>
+        <button class="small detail-back" data-view="receive">${esc(tr("back"))}</button>
+      </div>
+      <div class="balance" id="detail-balance"><span class="balance-loading">—.——</span></div>
+      <p class="balance-status">${esc(tr("freshAddressOn"))}<span class="sep">·</span>${esc(tr("zeroFeeShort"))}</p>
+      <div class="range-row" role="tablist" aria-label="Chart range">
+        ${["1D","1W","1M","1Y","Max"].map((r) =>
+          `<button data-range="${r}" class="${chartRange === r ? "active" : ""}">${r}</button>`).join("")}
+      </div>
+      ${illustrativeChart(chartRange)}
+      <p class="chart-note">${esc(tr("illustrativeChart"))}</p>
+      <h3 class="overview-title">${esc(tr("overview"))}</h3>
+      <table>
+        <tr><th>${esc(tr("network"))}</th><td>${esc(cfg.network.name)}${cfg.network.testnet ? ` (${esc(tr("testnet"))})` : ""}</td></tr>
+        <tr><th>Symbol</th><td>${esc(cfg.network.symbol)}</td></tr>
+        <tr><th>${esc(tr("addresses"))}</th><td class="mono">${esc(short(curAddress))} · #${cur}</td></tr>
+        <tr><th>Derivation</th><td class="mono">${esc(cfg.pathAt(cur))}</td></tr>
+      </table>
+      <div class="actions">
+        <button class="act-receive" data-view="receive">${ICON.receive}${esc(tr("receivePrivately"))}</button>
+        <button class="act-send" data-view="send">${ICON.send}${esc(tr("send"))}</button>
+      </div>
+    </section>` : "";
+
   app.innerHTML = `${header()}
-  <div class="tabs" role="tablist">
-    ${[["evm", "EVM"], ["btc", "Bitcoin"], ["sol", "Solana"]].map(([id, label]) =>
-      `<button data-tab="${id}" class="${tab === id ? "active" : ""}">${CHAIN_MARK[id]}${label}</button>`).join("")}
+  <div class="shell">
+    <nav class="sidebar" aria-label="Wallet">
+      <button type="button" class="sidebar-logo" data-logo-settings aria-label="${esc(tr("openSettings"))}" title="${esc(tr("settings"))}">
+        <span class="mark">${LOGO_SVG}</span><span>OS Wallet</span>${ICON.gear}
+      </button>
+      ${sideNavItems().map(([id, label, icon]) =>
+        `<button data-nav="${id}" class="${isNavActive(id) ? "active" : ""}">${icon}<span>${esc(label)}</span></button>`).join("")}
+      <div class="side-note">${ICON.shield}<span>${esc(tr("zeroFeeShort"))}</span></div>
+    </nav>
+    <div class="dash">
+      <div class="dash-main ${hideBalance ? "hide-bal" : ""}">
+      ${view === "settings" ? settingsMain(cfg) : `
+        <div class="account">
+          <button type="button" class="avatar logo-btn" data-logo-settings aria-label="${esc(tr("openSettings"))}" title="${esc(tr("settings"))}">${LOGO_SVG}</button>
+          <button type="button" class="who-btn" id="open-sheet" aria-haspopup="dialog">
+            <span class="who">OS Wallet</span>
+            <span class="net"><span class="dot ${cfg.network.testnet ? "dot-test" : "dot-live"}" aria-hidden="true"></span>${esc(cfg.network.name)}${ICON.chev}</span>
+          </button>
+          <button type="button" class="eye-btn" id="toggle-hide" aria-label="${esc(hideBalance ? tr("showBalance") : tr("hideBalance"))}">${ICON.eye}</button>
+        </div>
+        <div class="balance-hero">
+          <div class="balance-label">
+            <span>${esc(selectedToken ? selectedToken.name : assetName)}</span>
+            <button class="small refresh" id="refresh">${esc(tr("refresh"))}</button>
+          </div>
+          <div id="balance-area"><div class="balance"><span class="balance-loading">—.——</span></div></div>
+          <p class="balance-status">${cfg.network.testnet ? esc(tr("testnet")) : "Mainnet"}<span class="sep">·</span>${esc(tr("freshAddressOn"))}<span class="sep">·</span>${esc(tr("zeroFeeShort"))}</p>
+        </div>
+        <div class="actions">
+          <button class="act-receive" data-view="receive">${ICON.receive}${esc(tr("receivePrivately"))}</button>
+          <button class="act-send" data-view="send">${ICON.send}${esc(tr("send"))}</button>
+        </div>
+        ${detail}
+        ${homeSections(cfg)}
+      `}
+      </div>
+      <aside class="dash-side">
+        <div class="viewtabs" role="tablist">
+          ${[["receive", tr("receive")], ["send", tr("send")], ["addresses", tr("addresses")], ["foundation", tr("foundation")], ["settings", tr("settings")]].map(([id, label]) =>
+            `<button data-view="${id}" class="${view === id ? "active" : ""}">${esc(label)}</button>`).join("")}
+        </div>
+        ${mainnetWarn}
+        ${panel}
+        ${message ? `<div class="${isError ? "error" : "ok"}">${message}</div>` : ""}
+      </aside>
+    </div>
   </div>
-  <div class="tabs" role="tablist">
-    ${[["receive", tr("receive")], ["send", tr("send")], ["addresses", tr("addresses")], ["foundation", tr("foundation")]].map(([id, label]) =>
-      `<button data-view="${id}" class="${view === id ? "active" : ""}">${esc(label)}</button>`).join("")}
-  </div>
-  <div class="card">
-    <label for="network"><span class="dot ${cfg.network.testnet ? "dot-test" : "dot-live"}" aria-hidden="true"></span>${esc(tr("network"))} — ${esc(cfg.network.name)}</label>
-    <select id="network">
-      ${cfg.networks.map((n) =>
-        `<option value="${n.id}" ${n.id === cfg.network.id ? "selected" : ""}>${esc(n.name)}${n.testnet ? ` (${esc(tr("testnet"))})` : ""}</option>`).join("")}
-    </select>
-    ${mainnetWarn}
-    ${view === "receive" ? `
-    <h3>${esc(tr("receive"))}</h3>
-    <p>${esc(tr("receiveNote"))}</p>` : ""}
-    ${view === "receive" ? `
-    <img class="qr" id="qr" alt="QR code for your receiving address" />
-    <div class="addr">${esc(curAddress)}</div>
-    <div class="row">
-      <button class="small" id="copy">${esc(tr("copyAddress"))}</button>
-      <span class="spacer"></span>
-      <a target="_blank" rel="noopener" href="${explorerAddressUrl(cfg, curAddress)}">${esc(tr("explorer"))}</a>
-    </div>` : ""}
-    <div id="balance-area"><p>${esc(tr("loadingBalances"))}</p></div>
-    ${view === "addresses" ? `<div id="history-area"></div>` : ""}
-    ${message ? `<div class="${isError ? "error" : "ok"}">${message}</div>` : ""}
-  </div>
-  ${view === "foundation" ? foundationCard(cfg) : ""}
-  ${view === "send" ? `<div class="card">
-    <h2>${esc(tr("sendTitle", { symbol: cfg.network.symbol }))}</h2>
-    ${tab !== "btc" ? `
-    <label for="from">${esc(tr("fromAddress"))}</label>
-    <select id="from">
-      ${shownIndices(rotation, cfg.key).map((i) =>
-        `<option value="${i}" ${sendFromIndex[tab] === i ? "selected" : ""}>#${i} — ${esc(short(cfg.addressAt(i)))}</option>`).join("")}
-    </select>
-    <p>${esc(tr("freshNote"))}</p>` :
-    `<p>${esc(tr("btcSendNote"))}</p>`}
-    <label for="to">${esc(tr("recipient"))}</label>
-    <input id="to" autocomplete="off" spellcheck="false" placeholder="Recipient ${tab === "evm" ? "0x…" : tab === "btc" ? (btcNetwork.testnet ? "tb1…" : "bc1…") : "Solana address"}" />
-    <label for="amount">${esc(tr("amount", { symbol: cfg.network.symbol }))}</label>
-    <input id="amount" inputmode="decimal" placeholder="0.01" />
-    <button class="primary" id="review">${esc(tr("review"))}</button>
-    <div id="send-msg"></div>
+  ${sheetOpen ? `
+  <div class="sheet-backdrop" id="sheet-backdrop">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(tr("chooseNetwork"))}">
+      <div class="sheet-grab" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <button class="sheet-close" id="close-sheet" aria-label="${esc(tr("back"))}">←</button>
+        <h2>${esc(tr("chooseNetwork"))}</h2>
+        <span class="sheet-spacer"></span>
+      </div>
+      <p class="sheet-note">${esc(assetName)} · ${esc(tr("zeroFeeShort"))}</p>
+      ${cfg.networks.map((n) => `
+        <button class="net-row ${n.id === cfg.network.id ? "active" : ""}" data-network="${n.id}">
+          <span class="coin coin-${tab}">${CHAIN_MARK[tab]}</span>
+          <span class="net-name">${esc(n.name)}</span>
+          <span class="net-meta">
+            <span class="net-fee">${esc(tr("zeroFeeShort"))}</span>
+            <span class="net-kind">${n.testnet ? esc(tr("testnet")) : "Mainnet"} · ${esc(n.symbol)}</span>
+          </span>
+          ${ICON.chev}
+        </button>`).join("")}
+    </div>
   </div>` : ""}
+  <nav class="bottomnav" aria-label="Wallet">
+    ${navItems().map(([id, label, icon]) =>
+      `<button data-nav="${id}" class="${isNavActive(id) ? "active" : ""}">${icon}<span>${esc(label)}</span></button>`).join("")}
+  </nav>
   <p class="footer">${esc(tr("privacyFooter"))} Derivation: ${esc(cfg.pathAt(cur))}</p>`;
 
   rerender = () => renderDashboard(message, isError);
   wireLanguage();
+  wireSettings();
+  const goView = (next) => {
+    if (next === "home") next = "home";
+    if (next !== "settings") settingsSeedShown = false;
+    view = next;
+    if (view === "receive") openReceive(); // every Receive click = fresh address
+    sheetOpen = false;
+    renderDashboard();
+    if (window.innerWidth <= 900 && (view === "send" || view === "addresses" || view === "foundation")) {
+      document.getElementById("panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+  document.querySelectorAll("[data-view]").forEach((b) => { b.onclick = () => goView(b.dataset.view); });
+  document.querySelectorAll("[data-nav]").forEach((b) => { b.onclick = () => goView(b.dataset.nav); });
+  document.querySelectorAll("[data-asset]").forEach((b) => {
+    b.onclick = () => {
+      tab = b.dataset.asset; pendingSend = null; selectedToken = null; view = "detail"; sheetOpen = false;
+      renderDashboard();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+  });
+  document.querySelectorAll("[data-token]").forEach((b) => {
+    b.onclick = () => {
+      selectedToken = tokensForNetwork(tab, cfg.network.id)[Number(b.dataset.token)];
+      pendingSend = null; view = "detail"; sheetOpen = false;
+      renderDashboard();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+  });
+  const addTokenBtn = document.getElementById("add-token");
+  if (addTokenBtn) addTokenBtn.onclick = async () => {
+    const input = document.getElementById("custom-token");
+    const msg = document.getElementById("add-token-msg");
+    try {
+      const token = tab === "sol"
+        ? await fetchSplMetadata(cfg.network, input.value)
+        : await fetchErc20Metadata(cfg.network, input.value.trim());
+      saveCustomToken(cfg.network.id, token);
+      selectedToken = token; view = "detail";
+      renderDashboard();
+    } catch (e) {
+      if (msg) msg.innerHTML = `<div class="error">${esc(e.message)}</div>`;
+    }
+  };
+  document.querySelectorAll("[data-range]").forEach((b) => {
+    b.onclick = () => { chartRange = b.dataset.range; renderDashboard(); };
+  });
+  const openSheet = document.getElementById("open-sheet");
+  if (openSheet) openSheet.onclick = () => { sheetOpen = true; renderDashboard(); };
+  const closeSheet = () => { sheetOpen = false; renderDashboard(); };
+  const closeBtn = document.getElementById("close-sheet");
+  if (closeBtn) closeBtn.onclick = closeSheet;
+  const backdrop = document.getElementById("sheet-backdrop");
+  if (backdrop) backdrop.onclick = (e) => { if (e.target === backdrop) closeSheet(); };
+  document.querySelectorAll("[data-network]").forEach((b) => {
+    b.onclick = () => {
+      const prevKey = currentChainKey();
+      cfg.setNetwork(cfg.networks.find((n) => n.id === b.dataset.network));
+      // BTC testnet/mainnet are different address families: opening Receive
+      // on the other one counts as a Receive open. EVM/Solana network
+      // switches share addresses, so they must not burn a new index.
+      if (view === "receive" && currentChainKey() !== prevKey) openReceive();
+      selectedToken = null;
+      sheetOpen = false;
+      renderDashboard();
+    };
+  });
   const donateBtn = document.getElementById("donate");
   if (donateBtn) donateBtn.onclick = () => startDonation(cfg);
-  QRCode.toDataURL(curAddress, { width: 380, margin: 1 })
-    .then((url) => { const img = document.getElementById("qr"); if (img) img.src = url; })
-    .catch(() => {});
-
-  document.querySelectorAll("[data-tab]").forEach((b) => {
-    b.onclick = () => {
-      tab = b.dataset.tab; pendingSend = null;
-      if (view === "receive") openReceive(); // switching chain back to Receive = fresh address
-      renderDashboard();
-    };
-  });
-  document.querySelectorAll("[data-view]").forEach((b) => {
-    b.onclick = () => {
-      view = b.dataset.view;
-      if (view === "receive") openReceive(); // every Receive click = fresh address
-      renderDashboard();
-    };
-  });
-  document.getElementById("network").onchange = (e) => {
-    const prevKey = currentChainKey();
-    cfg.setNetwork(cfg.networks.find((n) => n.id === e.target.value));
-    // BTC testnet/mainnet are different address families: opening Receive on
-    // the other one counts as a Receive open. EVM/Solana network switches
-    // share the same addresses, so they must not burn a new index.
-    if (view === "receive" && currentChainKey() !== prevKey) openReceive();
-    renderDashboard();
-  };
+  if (document.getElementById("qr")) {
+    QRCode.toDataURL(curAddress, { width: 440, margin: 1 })
+      .then((url) => { const img = document.getElementById("qr"); if (img) img.src = url; })
+      .catch(() => {});
+  }
   const copyBtn = document.getElementById("copy"); if (copyBtn) copyBtn.onclick = async (e) => {
     await navigator.clipboard.writeText(curAddress);
     e.target.textContent = tr("copied");
@@ -369,8 +977,54 @@ function renderDashboard(message = "", isError = false) {
   };
   const fromSel = document.getElementById("from");
   if (fromSel) fromSel.onchange = (e) => { sendFromIndex[tab] = Number(e.target.value); };
+  const amountInput = document.getElementById("amount");
+  const amountDisplay = document.getElementById("amount-display");
+  const syncAmount = () => {
+    if (amountDisplay) amountDisplay.textContent = amountInput.value || "0";
+  };
+  if (amountInput) amountInput.oninput = syncAmount;
+  document.querySelectorAll("[data-key]").forEach((b) => {
+    b.onclick = () => {
+      if (!amountInput) return;
+      const k = b.dataset.key;
+      if (k === "⌫") amountInput.value = amountInput.value.slice(0, -1);
+      else if (k === ".") { if (!amountInput.value.includes(".")) amountInput.value += amountInput.value ? "." : "0."; }
+      else amountInput.value = (amountInput.value === "0" ? "" : amountInput.value) + k;
+      syncAmount();
+    };
+  });
   const reviewBtn = document.getElementById("review"); if (reviewBtn) reviewBtn.onclick = () => reviewSend(cfg);
+  const refreshBtn = document.getElementById("refresh");
+  if (refreshBtn) refreshBtn.onclick = () => { assetTotals.clear(); tokenTotals.clear(); renderDashboard(); };
+  const eyeBtn = document.getElementById("toggle-hide");
+  if (eyeBtn) eyeBtn.onclick = () => { hideBalance = !hideBalance; renderDashboard(); };
+  document.querySelectorAll("[data-stable]").forEach((b) => {
+    b.onclick = () => {
+      tab = "evm";
+      selectedToken = stableTokens()[Number(b.dataset.stable)];
+      pendingSend = null; view = "detail"; sheetOpen = false;
+      renderDashboard();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+  });
+  document.querySelectorAll("[data-crypto]").forEach((b) => {
+    b.onclick = () => {
+      const id = b.dataset.crypto;
+      if (id === "bnb") { tab = "evm"; evmNetwork = NETWORKS.find((n) => n.id === "bnb"); }
+      else if (id === "eth") {
+        tab = "evm";
+        if (evmNetwork.id === "bnb") evmNetwork = NETWORKS.find((n) => n.id === "ethereum");
+      } else tab = id;
+      pendingSend = null; selectedToken = null; view = "detail"; sheetOpen = false;
+      renderDashboard();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+  });
   loadBalances(cfg);
+  loadAssetTotals();
+  loadCryptoTotals();
+  loadStableBalances();
+  loadTokenBalances(cfg);
 }
 
 function short(addr) {
@@ -394,7 +1048,7 @@ async function loadBalances(cfg) {
   const shown = shownIndices(rotation, cfg.key);
   const cur = currentIndex(rotation, cfg.key);
   try {
-    let rows, totalLabel;
+    let rows, totalAmount;
     if (tab === "btc") {
       // Gap-limit scan: shown addresses + lookahead, so earlier funds show up.
       const accounts = scanIndices(rotation, cfg.key)
@@ -406,7 +1060,7 @@ async function loadBalances(cfg) {
           index: r.account.index, address: r.account.address,
           balance: r.formatted === null ? "—" : `${r.formatted} ${btcNetwork.symbol}`,
         }));
-      totalLabel = `${scan.totalFormatted} ${btcNetwork.symbol}`;
+      totalAmount = scan.totalFormatted;
     } else {
       rows = await Promise.all(shown.map(async (i) => {
         try {
@@ -416,15 +1070,25 @@ async function loadBalances(cfg) {
           return { index: i, address: cfg.addressAt(i), balance: "—", value: 0 };
         }
       }));
-      const total = rows.reduce((s, r) => s + r.value, 0);
-      totalLabel = `${total.toFixed(6)} ${cfg.network.symbol}`;
+      totalAmount = rows.reduce((sum, r) => sum + r.value, 0).toFixed(6);
     }
     if (!document.getElementById("balance-area")) return;
-    area.innerHTML = `
-      <div class="balance">${esc(totalLabel.split(" ")[0])} <small>${esc(cfg.network.symbol)} ${esc(tr("total"))} · ${esc(cfg.network.name)}</small></div>
-      <button class="small" id="refresh">${esc(tr("refresh"))}</button>`;
+    area.innerHTML = `<div class="balance">${balanceHtml(totalAmount, cfg.network.symbol)}</div>`;
+    const detailBal = document.getElementById("detail-balance");
+    if (detailBal) detailBal.innerHTML = balanceHtml(totalAmount, cfg.network.symbol);
+    const avail = document.getElementById("available-amt");
+    if (avail) avail.textContent = `${totalAmount} ${cfg.network.symbol}`;
+    const assetAmt = document.getElementById(`asset-amt-${tab}`);
+    if (assetAmt) assetAmt.innerHTML = `${esc(totalAmount)} <span class="a-sym">${esc(cfg.network.symbol)}</span>`;
+    assetTotals.set(`${tab}:${cfg.network.id}`, { amount: totalAmount, symbol: cfg.network.symbol });
+    if (selectedToken) {
+      const tt = await tokenTotal(selectedToken, cfg);
+      if (!document.getElementById("balance-area")) return;
+      area.innerHTML = `<div class="balance">${balanceHtml(tt.formatted, selectedToken.symbol)}</div>`;
+      if (detailBal) detailBal.innerHTML = balanceHtml(tt.formatted, selectedToken.symbol);
+      if (avail) avail.textContent = `${tt.formatted} ${selectedToken.symbol}`;
+    }
     if (history) history.innerHTML = `
-      <h3>${esc(tr("yourAddresses"))}</h3>
       <table><tr><th>#</th><th>${esc(tr("addresses"))}</th><th>${esc(tr("balance"))}</th><th></th></tr>
       ${rows.map((r) => `<tr>
         <td>${r.index}</td>
@@ -434,7 +1098,6 @@ async function loadBalances(cfg) {
       </tr>`).join("")}
       </table>
       ${tab === "btc" ? `<p>Scanned ${GAP_LIMIT} addresses beyond the latest shown (gap limit), so funds sent to any earlier address are included.</p>` : ""}`;
-    document.getElementById("refresh").onclick = () => renderDashboard();
   } catch (e) {
     if (area) area.innerHTML = `<div class="error">Could not load balance: ${esc(e.message)}</div>`;
   }
@@ -448,7 +1111,7 @@ async function loadBalances(cfg) {
 
 function foundationCard(cfg) {
   const address = donationAddressFor(tab);
-  return `<div class="card">
+  return `<div class="card panel" id="panel">
     <h2>${esc(tr("foundationTitle"))}</h2>
     <p>${esc(tr("reserveBody"))}</p>
     <p>${esc(tr("donateInvite"))}</p>
@@ -482,7 +1145,28 @@ async function reviewSend(cfg) {
   const amount = document.getElementById("amount").value.trim();
   msg.innerHTML = `<p>${esc(tr("checking"))}</p>`;
   try {
-    if (tab === "evm") {
+    if (selectedToken && tab === "evm") {
+      const wallet = walletFromMnemonic(mnemonic, sendFromIndex.evm);
+      const prepared = await prepareErc20Send(cfg.network, wallet, selectedToken, to, amount);
+      pendingSend = {
+        cfg, kind: "erc20", prepared,
+        from: wallet.address, to, amountLabel: `${amount} ${selectedToken.symbol}`,
+        feeLabel: `≈ ${ethers.formatEther(prepared.gasCost)} ${cfg.network.symbol} (estimated gas; wallet fee: zero)`,
+        execute: async () => (await sendPreparedErc20(prepared)).hash,
+      };
+    } else if (selectedToken && tab === "sol") {
+      const keypair = solKeypairFromMnemonic(mnemonic, sendFromIndex.sol);
+      const prepared = await prepareSplSend(solNetwork, keypair, selectedToken, to, amount);
+      pendingSend = {
+        cfg, kind: "spl", prepared,
+        from: keypair.publicKey.toBase58(), to,
+        amountLabel: `${amount} ${selectedToken.symbol}`,
+        feeLabel: prepared.needsAta
+          ? "≈ 0.000005 SOL + ~0.00204 SOL recipient token-account rent (wallet fee: zero)"
+          : "≈ 0.000005 SOL (network fee; wallet fee: zero)",
+        execute: async () => (await sendPreparedSpl(keypair, selectedToken, prepared)).signature,
+      };
+    } else if (tab === "evm") {
       const wallet = walletFromMnemonic(mnemonic, sendFromIndex.evm);
       const prepared = await prepareSend(cfg.network, wallet, to, amount);
       pendingSend = {
@@ -526,7 +1210,7 @@ function renderConfirm(error = "") {
   const p = pendingSend;
   const cfg = p.cfg;
   app.innerHTML = `${header()}
-  <div class="card">
+  <div class="card auth">
     <h2>${esc(tr("confirmTitle"))}</h2>
     ${!cfg.network.testnet ? `<div class="warn"><strong><span class="dot dot-danger" aria-hidden="true"></span> ${esc(tr("confirmMainnet"))}</strong></div>` : ""}
     ${p.privacyWarn ? `<div class="warn">${esc(p.privacyWarn)}</div>` : ""}
@@ -543,7 +1227,7 @@ function renderConfirm(error = "") {
     ${errorBox(error)}
   </div>`;
   rerender = () => renderConfirm(error);
-  wireLanguage();
+  wireLanguage(() => renderConfirm(error));
   document.getElementById("cancel").onclick = () => { pendingSend = null; view = "send"; renderDashboard(); };
   document.getElementById("confirm").onclick = async (e) => {
     e.target.disabled = true;
