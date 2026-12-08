@@ -1,0 +1,59 @@
+:root{
+  --bg:#f4f6f4; --card:#ffffff; --ink:#14201a; --muted:#5c6b62;
+  --accent:#0e7a4f; --accent-dark:#0a5c3c; --line:#dde5de;
+  --warn-bg:#fff6e0; --warn-line:#e3c46a; --warn-ink:#6b5310;
+  --danger:#b3261e; --radius:14px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+.brand{text-align:center;margin:18px 0 6px}
+.brand .mark{width:52px;height:52px;margin:0 auto 10px;border-radius:14px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px}
+.brand h1{font-size:24px;margin:0;line-height:1.25}
+.brand .short{color:var(--accent-dark);font-weight:700}
+.brand p{color:var(--muted);margin:6px 0 0;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-top:16px}
+.card h2{margin:0 0 8px;font-size:18px}
+.card p{color:var(--muted);font-size:14px;line-height:1.55}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:#fff;padding:11px 16px;font-weight:600}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;width:100%}
+button.primary:hover{background:var(--accent-dark)}
+button.ghost{width:100%;margin-top:10px}
+button.small{padding:7px 12px;font-size:13px}
+button.danger{color:var(--danger);border-color:#eec9c7}
+button:disabled{opacity:.55;cursor:not-allowed}
+input,textarea,select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0 12px;background:#fff;color:var(--ink)}
+label{font-size:13px;font-weight:600;color:var(--muted)}
+.warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink);border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.55;margin-top:14px}
+.error{background:#fdecea;border:1px solid #f0c4c1;color:var(--danger);border-radius:10px;padding:11px 14px;font-size:14px;margin-top:12px}
+.ok{background:#e7f4ec;border:1px solid #bfe0cd;color:#0a5c3c;border-radius:10px;padding:11px 14px;font-size:14px;margin-top:12px;word-break:break-all}
+.words{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.words span{background:#f0f4f1;border:1px solid var(--line);border-radius:8px;padding:9px 6px;text-align:center;font-weight:600;font-size:14px}
+.words b{color:var(--muted);font-weight:500;margin-right:4px;font-size:12px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:12px 0;color:var(--ink)}
+.check input{width:auto;margin-top:3px}
+.tabs{display:flex;gap:8px;margin-top:16px}
+.tabs button{flex:1}
+.tabs button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.balance{font-size:30px;font-weight:800;margin:6px 0 2px}
+.balance small{font-size:15px;color:var(--muted);font-weight:600}
+.addr{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-all;background:#f0f4f1;border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin:10px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row .spacer{flex:1}
+.qr{display:block;margin:12px auto;width:190px;height:190px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.mono{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;word-break:break-all}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#e7f4ec;color:#0a5c3c}
+.badge.old{background:#eef0ee;color:var(--muted)}
+.badge.mainnet{background:#fdecea;color:var(--danger)}
+.footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:22px;line-height:1.6}
+a{color:var(--accent-dark)}
+h3{font-size:15px;margin:20px 0 4px}
+
+.langrow{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.langrow label{white-space:nowrap}
+.langrow select{width:auto;margin:0;padding:7px 10px}
+[dir="rtl"] .tabs,[dir="rtl"] .row{flex-direction:row-reverse}
+[dir="rtl"] td,[dir="rtl"] th{text-align:right}
+[dir="rtl"] .addr,[dir="rtl"] td.mono{direction:ltr;text-align:left}
