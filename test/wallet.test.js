@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encryptVault, decryptVault } from "../src/vault.js";
-import { walletFromMnemonic, isValidMnemonic, createMnemonic } from "../src/wallet.js";
+import { NETWORKS, walletFromMnemonic, isValidMnemonic, createMnemonic } from "../src/wallet.js";
 import {
   BTC_NETWORKS, btcAccountFromMnemonic, selectUtxos, buildBtcTransaction,
-  solKeypairFromMnemonic,
+  SOL_NETWORKS, solKeypairFromMnemonic,
 } from "../src/chains.js";
 import {
   freshRotationState, currentIndex, generateNextIndex, openReceiveIndex, shownIndices, scanIndices, GAP_LIMIT,
@@ -58,7 +58,6 @@ test("mnemonic validation", () => {
 
 test("BTC BIP84 derivation matches known vectors, index 0/1/2 differ", () => {
   const mainnet = BTC_NETWORKS.find((n) => n.id === "btc-mainnet");
-  const testnet = BTC_NETWORKS.find((n) => n.id === "btc-testnet");
   // Official BIP84 test vector (abandon…about, m/84'/0'/0'/0/0).
   assert.equal(btcAccountFromMnemonic(ABANDON, mainnet, 0).address,
     "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu");
@@ -66,8 +65,6 @@ test("BTC BIP84 derivation matches known vectors, index 0/1/2 differ", () => {
     "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g");
   assert.equal(btcAccountFromMnemonic(ABANDON, mainnet, 2).address,
     "bc1qp59yckz4ae5c4efgw2s5wfyvrz0ala7rgvuz8z");
-  assert.equal(btcAccountFromMnemonic(ABANDON, testnet, 0).address,
-    "tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl");
 });
 
 test("Solana derivation matches known vector, index 0/1/2 differ", () => {
@@ -117,11 +114,10 @@ test("BTC transaction builds and signs across rotated addresses (offline)", () =
   assert.match(built.txid, /^[0-9a-f]{64}$/);
   assert.ok(built.hex.length > 200);
   assert.ok(built.vsize > 0);
-  // Wrong-network recipient must be rejected.
-  const testnet = BTC_NETWORKS.find((n) => n.id === "btc-testnet");
-  const t0 = btcAccountFromMnemonic(ABANDON, testnet, 0);
+  // Wrong-network recipient (a tb1… address) must be rejected on mainnet.
   assert.throws(
-    () => buildBtcTransaction(mainnet, a0, selected, t0.address, 1000n, 0n)
+    () => buildBtcTransaction(mainnet, a0, selected,
+      "tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl", 1000n, 0n)
   );
 });
 
@@ -310,4 +306,25 @@ test("home matches reference: Stablecoins section before Crypto, eye toggle", ()
   assert.match(main, /id="toggle-hide"/);
   assert.doesNotMatch(main, /class="card holdings"/);
   assert.ok(TRANSLATIONS.en.stablecoins && TRANSLATIONS.bn.stablecoins);
+});
+
+test("mainnet only: defaults are Ethereum/Bitcoin/Solana mainnet, no test networks", () => {
+  assert.equal(NETWORKS[0].id, "ethereum");
+  assert.deepEqual(NETWORKS.map((n) => n.id),
+    ["ethereum", "polygon", "bnb", "arbitrum", "base"]);
+  assert.deepEqual(BTC_NETWORKS.map((n) => n.id), ["btc-mainnet"]);
+  assert.equal(BTC_NETWORKS[0].coinType, 0);
+  assert.deepEqual(SOL_NETWORKS.map((n) => n.id), ["sol-mainnet"]);
+  for (const n of [...NETWORKS, ...BTC_NETWORKS, ...SOL_NETWORKS]) {
+    assert.equal(n.testnet, undefined, `${n.id} carries no testnet flag`);
+    assert.doesNotMatch(`${n.id} ${n.name} ${n.rpcUrl ?? n.api}`,
+      /sepolia|testnet|devnet/i, `${n.id} is a mainnet`);
+  }
+  // No test-network wording left in the UI source or translations.
+  for (const file of ["../src/main.js", "../src/i18n.js", "../src/wallet.js",
+    "../src/chains.js", "../src/tokens.js", "../src/rotation.js"]) {
+    const src = readFileSync(new URL(file, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /sepolia|testnet|devnet/i,
+      `${file} must not mention test networks`);
+  }
 });

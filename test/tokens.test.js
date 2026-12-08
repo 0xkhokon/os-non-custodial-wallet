@@ -8,7 +8,10 @@ import {
   transferCheckedInstruction, TOKEN_PROGRAM_ID,
 } from "../src/tokens.js";
 
-test("token registry: valid checksummed addresses, sane decimals, stablecoins everywhere", () => {
+test("token registry: mainnet only, valid checksummed addresses, sane decimals, stablecoins everywhere", () => {
+  assert.deepEqual(Object.keys(EVM_TOKENS).sort(),
+    ["arbitrum", "base", "bnb", "ethereum", "polygon"]);
+  assert.deepEqual(Object.keys(SPL_TOKENS), ["sol-mainnet"]);
   for (const [network, tokens] of Object.entries(EVM_TOKENS)) {
     assert.ok(tokens.length > 0, `${network} has tokens`);
     assert.ok(tokens.some((x) => x.stable), `${network} has a stablecoin`);
