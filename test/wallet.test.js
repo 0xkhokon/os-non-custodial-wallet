@@ -280,3 +280,34 @@ test("auto-lock: leaving locks, returning never unlocks, no manual buttons", () 
     assert.equal(TRANSLATIONS[code]?.remove, undefined, `${code} has no remove button text`);
   }
 });
+
+test("logo opens Settings; password change and seed backup require password", () => {
+  const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+  // Every logo (header, sidebar, welcome hero, account avatar) is a
+  // settings button; opening Settings never burns a fresh receive index.
+  assert.ok((main.match(/data-logo-settings/g) || []).length >= 5);
+  assert.match(main, /function openSettings\(/);
+  assert.doesNotMatch(main, /openSettings\([^)]*\)\s*\{[^}]*openReceive/);
+  // Change password verifies the current password against the vault and
+  // re-encrypts the same seed; seed backup also re-checks the password.
+  assert.match(main, /decryptVault\(loadVault\(\), current\)/);
+  assert.match(main, /encryptVault\(mnemonic, next\)/);
+  assert.match(main, /decryptVault\(loadVault\(\), pw\)/);
+  assert.match(main, /settingsSeedShown = false/);
+  for (const key of ["settings", "changePassword", "backupSeed", "autoLockExplain"]) {
+    assert.ok(TRANSLATIONS.en[key], `en has ${key}`);
+    assert.ok(TRANSLATIONS.bn[key], `bn has ${key}`);
+  }
+});
+
+test("home matches reference: Stablecoins section before Crypto, eye toggle", () => {
+  const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+  const stableAt = main.indexOf('tr("stablecoins")');
+  const cryptoAt = main.indexOf('tr("crypto")');
+  assert.ok(stableAt > 0 && cryptoAt > stableAt, "Stablecoins first, then Crypto");
+  assert.match(main, /data-crypto="\$\{a\.id\}"/);
+  for (const id of ["btc", "eth", "sol", "bnb"]) assert.match(main, new RegExp(`id: "${id}"`));
+  assert.match(main, /id="toggle-hide"/);
+  assert.doesNotMatch(main, /class="card holdings"/);
+  assert.ok(TRANSLATIONS.en.stablecoins && TRANSLATIONS.bn.stablecoins);
+});
