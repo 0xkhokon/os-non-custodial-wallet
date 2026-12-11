@@ -59,7 +59,23 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
-      - run: npm run build && npx cap sync android
+      - name: Build web app and ensure Android platform
+        run: |
+          npm run build
+          if [ ! -f android/gradlew ]; then
+            echo "android/gradlew is missing; generating the Android platform with Capacitor."
+            # `cap add` refuses to run over an existing (e.g. partially
+            # uploaded) android/ directory, so move it aside first and
+            # restore the app's custom resources (icons/splash) afterwards.
+            if [ -d android ]; then
+              mv android /tmp/android-partial
+            fi
+            npx cap add android
+            if [ -d /tmp/android-partial/app/src/main/res ]; then
+              cp -a /tmp/android-partial/app/src/main/res/. android/app/src/main/res/
+            fi
+          fi
+          npx cap sync android
       - name: Build debug APK
         run: |
           chmod +x android/gradlew
