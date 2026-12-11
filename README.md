@@ -55,7 +55,7 @@ locally on your device, and your seed phrase never leaves it.
 
 বাংলায় সংক্ষেপে: এটা সম্পূর্ণ ওপেন সোর্স ও ডিসেন্ট্রালাইজড ওয়ালেট। মালিকও
 আপনার টাকা নিয়ন্ত্রণ করতে পারবে না — কোনো সার্ভার নেই, seed phrase শুধু
-আপনার ডিভাইসেই থাকে, প্রতি রিসিভে নতুন অ্যাড্রেস আসে, কোনো ফি নেই, আর
+আপনার ডিভাইসেই থাকে, প্রতি নেটওয়ার্কে একটাই স্থায়ী অ্যাড্রেস, কোনো ফি নেই, আর
 পৃথিবীর যে কেউ এটা নিজে চালাতে বা ফোর্ক করতে পারবে।
 
 ## Features
@@ -152,7 +152,7 @@ npm run build      # production build into dist/
 npm run preview    # preview the production build
 ```
 
-Requires Node.js 18+ (developed on Node 24). The built app is static
+Requires Node.js 24 LTS (see `.nvmrc`; the Capacitor mobile CLI needs Node 24). The built app is static
 files — host `dist/` anywhere, or just run it locally.
 
 ### Self-host (recommended for real use)
@@ -274,11 +274,37 @@ files and usage notes.
 
 ## Contributing & governance
 
-Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and
-[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Governance is open (public
-proposals/PRs, no special founder control) — see
-[GOVERNANCE.md](GOVERNANCE.md). Publishing steps for maintainers:
-[PUBLISHING.md](PUBLISHING.md).
+**Anyone can update this project — no permission or invitation needed.**
+Fork it, make your change on a branch, and open a pull request:
+
+```bash
+git clone https://github.com/<your-username>/os-non-custodial-wallet.git
+cd os-non-custodial-wallet
+npm ci
+npm run dev        # run it locally
+npm test           # tests must pass
+npm run build      # build must pass
+```
+
+- New here? Pick a
+  [good first issue](https://github.com/0xkhokon/os-non-custodial-wallet/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+  or a
+  [help wanted issue](https://github.com/0xkhokon/os-non-custodial-wallet/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
+  Code, tests, docs, design, and translations are all welcome.
+- Full guide: [CONTRIBUTING.md](CONTRIBUTING.md) ·
+  Dev setup: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) ·
+  Conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+
+Proposing is open to everyone; **merging is protected** — `main`
+requires a pull request, review, and green CI/CodeQL, with no direct
+pushes and no bypass, so nobody (including the owner) can merge alone
+or sneak code in. See [docs/REPOSITORY-SECURITY.md](docs/REPOSITORY-SECURITY.md)
+and [SECURITY.md](SECURITY.md) (vulnerabilities: report privately,
+never in a public issue).
+
+Governance is open (public proposals/PRs, no special founder control) —
+see [GOVERNANCE.md](GOVERNANCE.md). Publishing steps for maintainers:
+[PUBLISHING.md](PUBLISHING.md). Forking is always allowed under MIT.
 
 ## Disclaimer
 
