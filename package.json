@@ -10,7 +10,7 @@
     "ethers": "6.13.4",
     "qrcode": "1.5.4"
   },
-  "description": "Open Source Non-custodial Wallet \u2014 a self-custody multichain (EVM, Bitcoin, Solana) web wallet with privacy address rotation. Your keys, your coins.",
+  "description": "Open Source Non-custodial Wallet \u2014 a self-custody multichain (EVM, Bitcoin, Solana) web wallet one address per network. Your keys, your coins.",
   "devDependencies": {
     "@capacitor/cli": "^9.1.1",
     "@capacitor/core": "^9.1.1",
@@ -23,8 +23,9 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite",
+    "api": "node scripts/market-api-server.mjs",
     "preview": "vite preview",
-    "test": "node --test test/wallet.test.js test/platforms.test.js test/tokens.test.js",
+    "test": "node --test test/wallet.test.js test/platforms.test.js test/tokens.test.js test/avatar.test.js test/agent.test.js test/aiwallet.test.js test/market.test.js test/responsive.test.js test/customize.test.js test/security.test.js test/market-api.test.js",
     "build:extension": "node scripts/build-extension.mjs",
     "cap:sync": "npm run build && cap sync",
     "desktop": "electron .",

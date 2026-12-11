@@ -31,9 +31,9 @@ locally on your device, and your seed phrase never leaves it.
 
 </div>
 
-> ⚠️ **Unaudited software — testnet first.** This wallet has not been
-> security-audited. Learn on testnets (they are the default on every chain)
-> and do not store large funds here. Anyone who gets your seed phrase or
+> ⚠️ **Unaudited software — mainnet only.** This wallet has not been
+> security-audited and works on mainnet only, with real funds. Start with
+> small amounts and do not store large funds here. Anyone who gets your seed phrase or
 > password controls your funds completely. If you lose your seed phrase,
 > nobody can recover your funds.
 
@@ -47,7 +47,7 @@ locally on your device, and your seed phrase never leaves it.
 |---|---|
 | 🔑 **Truly non-custodial** | Your seed phrase is created and kept only on your device. There is no server, no account, no custody and no admin key — **even the owner cannot control it or your funds**. |
 | 🌐 **Multichain, one seed** | Bitcoin, EVM chains (Ethereum, Polygon, BNB Chain, Arbitrum, Base) and Solana, all derived from a single 24-word BIP39 seed phrase. |
-| 🕵️ **Fresh address every receive** | No "create new address" button — every time you open Receive, a fresh address appears automatically, so your receives are harder to trace. |
+| 👛 **One address per network** | Receive always shows your single main address for the network — it never changes, so gas and balances stay in one place. |
 | 💸 **Zero wallet fee** | The wallet takes nothing on any transaction, on any chain. You only pay each network's own fee to its miners/validators. |
 | 🌍 **17 languages** | English by default, plus Bengali, Arabic, Hindi, Chinese, Japanese and more — including right-to-left support. |
 | 📱 **Every platform** | Web / PWA, mobile app (Android & iOS), PC software (Windows, macOS, Linux) and a browser extension, from one codebase. |
@@ -75,62 +75,48 @@ locally on your device, and your seed phrase never leaves it.
   browser storage (auto-lock never deletes it); to remove a wallet from a
   device, clear this site's browser storage yourself — you will need your
   seed phrase to restore.
-- **Privacy address rotation** (প্রতি রিসিভে আলাদা অ্যাড্রেস): there is no
-  "create new address" button — **every time you open/click Receive, a
-  fresh address appears automatically** (index increments by exactly one
-  per open; switching chain and coming back to Receive also counts).
-  Previous addresses are never shown as the receive address again, and
-  address history with per-address balances is listed per chain.
+- **One receive address**: Receive always shows the single main address per network (index 0); it never rotates, so token balances and gas stay together. Funds sent to addresses shown by older versions still appear in balances.
 - **Send** native coin on every chain, with address validation, balance
   and network-fee checks, and an explicit confirmation screen (network /
   from / to / amount / network fee) before local signing. Transaction
   hash + explorer link after sending.
 - **Zero wallet fee:** the wallet takes nothing on any transaction, on
-  any chain, testnet or mainnet.
+  any chain.
 - **Multi-language interface:** English by default, with a language
   selector persisted on-device — see [Languages](#languages).
 - Receive QR codes and copy buttons for every address.
+- **AI Wallet (fully open-source agent):** chat with a transparent
+  data-analysis assistant — ask about a coin, your portfolio or market
+  mood; get token analysis cards (price, 24h, RSI, trend, risk score),
+  opportunities and trade proposals grounded in live multi-source market
+  data and your real balances. Every rule is visible in the code (no
+  black box), you own the agent and your keys, every trade needs your
+  confirmation, and paper mode lets you practice. Customize theme, home
+  layout, watchlist and agent parameters (RSI/MA/EMA/risk), and
+  export/import your settings as JSON. See
+  [docs/AI-AGENT.md](docs/AI-AGENT.md) for the honest architecture,
+  current limits (no live swap execution yet) and roadmap.
 
 ## Chains and networks
 
 | Chain | Networks (default first) | Derivation path | Balance / receive / send |
 |---|---|---|---|
-| **Bitcoin** | **Bitcoin testnet**, Bitcoin mainnet | BIP84 `m/84'/coin'/0'/0/i` (native SegWit, `bc1…`/`tb1…`) | ✅ / ✅ / ✅ (UTXO selection, fee estimate, local signing, Esplora broadcast) |
-| **EVM** | **Sepolia testnet**, Ethereum, Polygon, BNB Chain, Arbitrum, Base | `m/44'/60'/0'/0/i` | ✅ / ✅ / ✅ (ETH, POL, BNB) |
-| **Solana** | **Solana devnet**, Solana mainnet | SLIP-0010 ed25519 `m/44'/501'/i'/0'` | ✅ / ✅ / ✅ (SOL) |
+| **Bitcoin** | **Bitcoin mainnet** | BIP84 `m/84'/0'/0'/0/i` (native SegWit, `bc1…`) | ✅ / ✅ / ✅ (UTXO selection, fee estimate, local signing, Esplora broadcast) |
+| **EVM** | **Ethereum**, Polygon, BNB Chain, Arbitrum, Base (all mainnet) | `m/44'/60'/0'/0/i` | ✅ / ✅ / ✅ (ETH, POL, BNB) |
+| **Solana** | **Solana mainnet** | SLIP-0010 ed25519 `m/44'/501'/i'/0'` | ✅ / ✅ / ✅ (SOL) |
 
-Mainnet selection always shows a visible "real funds" warning. Public
+Mainnet only — every network is a mainnet, and sending always shows a
+visible "real funds" warning. Public
 RPC / API endpoints are used (PublicNode for EVM, Blockstream Esplora for
 Bitcoin, Solana public RPC); explorers are linked per network. Note that
 public RPC providers can see your IP address and the addresses you query
 — run your own node or use a VPN/Tor if that matters to you.
 
-## Privacy: how rotation works, and its limits
+## Privacy notes
 
-- **Bitcoin** (works best, standard HD practice): receiving addresses are
-  derived at increasing index. The wallet scans shown addresses plus a
-  **gap limit of 20** lookahead addresses, so funds sent to any earlier
-  address still appear in your total balance and remain spendable. Change
-  goes to your current fresh address.
-- **EVM**: fresh receiving addresses at increasing index, with
-  per-address balances on the selected network. Rotation is weaker on
-  account-model chains: balances and gas are scattered per address (a
-  fresh address needs gas funded to it before it can send), and on-chain
-  linking is still possible. Send-from defaults to the primary address
-  (#0); you can pick another generated address.
-- **Solana**: fresh keypair per receive at increasing account index, same
-  account-model caveats as EVM.
+Receive uses one main address per network. That is simple and keeps gas with your tokens, but payments to the same address are linkable on-chain — this wallet does not claim anonymity. Protection from hacking comes from keeping your seed phrase and password secret. Older versions showed rotating addresses; funds on those are still scanned and spendable.
 
-Honest limits: a fresh address per receive makes tracing **harder, not
-impossible** — this is not full anonymity, it does **not** prevent
-hacking, and it does not guarantee anonymity forever. Amounts, timing,
-address reuse by the sender, and later combining (consolidating) coins
-from several addresses in one transaction can still link them. The wallet
-warns you before a Bitcoin send that would combine coins from multiple
-addresses. Protection from hacking comes from keeping your seed phrase
-and password secret — not from address rotation.
-
-Restore note: because Receive auto-generates an address on every open,
+Restore note:
 avoid clicking Receive excessively without actually receiving. If you
 generate very many unused addresses and later restore the seed in another
 wallet, standard gap-limit wallets (typically 20) might miss funds sent
@@ -297,7 +283,8 @@ proposals/PRs, no special founder control) — see
 ## Disclaimer
 
 This software is provided "as is", without warranty of any kind. It has
-**not been security-audited**; use testnets first and never store funds
+**not been security-audited**; it is mainnet only, so start with small
+amounts and never store funds
 you cannot afford to lose. You are solely responsible for your seed
 phrase, your password and your transactions. Nothing here is financial
 advice.
