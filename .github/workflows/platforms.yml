@@ -20,7 +20,7 @@ jobs:
       - run: npm test
       - run: npm run build:extension
       - run: cd extension && zip -r ../os-non-custodial-wallet-extension.zip manifest.json popup.html assets icons README.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: extension, path: os-non-custodial-wallet-extension.zip }
 
   desktop:
@@ -41,7 +41,7 @@ jobs:
         run: npm run build && npx electron-builder --publish never
       - name: Upload desktop artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.os }}
           path: |
@@ -84,7 +84,7 @@ jobs:
           ls -lh app/build/outputs/apk/debug/app-debug.apk
       - name: Upload debug APK
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
