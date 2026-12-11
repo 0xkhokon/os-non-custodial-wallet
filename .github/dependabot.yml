@@ -1,0 +1,39 @@
+# Dependabot: automated dependency-update PRs.
+# Updates arrive as ordinary pull requests — they still need human
+# review and green CI before merging (branch protection on main).
+# Never auto-merge dependency updates in a wallet: supply-chain
+# compromise is a real attack path. Review the changelog/diff,
+# especially for crypto dependencies (ethers, @scure/*, @solana/*).
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "security"
+    commit-message:
+      prefix: "deps"
+    groups:
+      # Group low-risk updates so review stays manageable; major
+      # version bumps always arrive as their own PR.
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+      - "security"
+      - "platforms"
+    commit-message:
+      prefix: "ci"

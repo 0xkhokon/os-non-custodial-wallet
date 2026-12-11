@@ -1,0 +1,17 @@
+# CODEOWNERS only requests review automatically — it does not stop
+# anyone from forking, proposing, or discussing a change, and it grants
+# no control over users or funds. Merging to main additionally requires
+# branch protection (PR + review + green CI, no direct pushes):
+# see docs/REPOSITORY-SECURITY.md.
+#
+# Add trusted maintainers here as the project grows, e.g.:
+#   src/vault.js @0xkhokon @another-maintainer
+# Security-critical paths get a maintainer review request:
+src/vault.js @0xkhokon
+src/wallet.js @0xkhokon
+src/security.js @0xkhokon
+src/chains.js @0xkhokon
+src/tokens.js @0xkhokon
+.github/workflows/ @0xkhokon
+SECURITY.md @0xkhokon
+# Everything else: no required owner — any maintainer may review.
