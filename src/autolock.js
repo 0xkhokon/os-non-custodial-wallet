@@ -56,3 +56,37 @@ export function installAutoLock({
 
   return () => disposers.forEach((dispose) => dispose());
 }
+
+/**
+ * Idle auto-lock: lock after `minutes` without user activity, even if
+ * the tab stays open and visible. Activity = pointer/key/touch/wheel.
+ * minutes <= 0 disables the idle timer (leaving still locks).
+ * Returns an uninstall function. Timers/target injectable for tests.
+ */
+export const IDLE_ACTIVITY_EVENTS = ["pointerdown", "keydown", "touchstart", "wheel"];
+export function installIdleAutoLock({
+  minutes = 0,
+  onLock,
+  target = globalThis,
+  setTimer = globalThis.setTimeout,
+  clearTimer = globalThis.clearTimeout,
+} = {}) {
+  if (typeof onLock !== "function") throw new Error("installIdleAutoLock requires an onLock callback.");
+  if (!minutes || minutes <= 0) return () => {};
+  let timer = null;
+  const arm = () => {
+    if (timer !== null) clearTimer(timer);
+    timer = setTimer(() => onLock(), minutes * 60_000);
+  };
+  const disposers = [];
+  for (const type of IDLE_ACTIVITY_EVENTS) {
+    if (!target?.addEventListener) break;
+    target.addEventListener(type, arm, { passive: true });
+    disposers.push(() => target.removeEventListener?.(type, arm));
+  }
+  arm();
+  return () => {
+    if (timer !== null) clearTimer(timer);
+    disposers.forEach((d) => d());
+  };
+}

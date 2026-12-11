@@ -1,7 +1,12 @@
 // Encrypted vault: BIP39 mnemonic encrypted with a user password.
 // WebCrypto AES-GCM-256 + PBKDF2-HMAC-SHA256 (600,000 iterations, random salt + IV).
 // The ciphertext is the only thing ever stored (localStorage). The mnemonic and
-// password never leave the device and are never sent anywhere.
+// password never leave the device, are never logged, and are never sent anywhere.
+// Argon2id note: WebCrypto has no Argon2; adding a WASM Argon2 dependency
+// would grow the trusted code base and supply-chain surface. PBKDF2 at
+// OWASP's recommended 600k iterations is kept instead, with a strong
+// passphrase and unlock lockout (src/security.js) as the other layers.
+// Revisit if WebCrypto ships a memory-hard KDF.
 
 const ITERATIONS = 600_000;
 const VAULT_KEY = "os-noncustodial-wallet:vault:v1";
@@ -41,9 +46,9 @@ export async function encryptVault(mnemonic, password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await deriveKey(password, salt);
-  const ciphertext = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv }, key, enc.encode(mnemonic)
-  );
+  const plain = enc.encode(mnemonic);
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plain);
+  plain.fill(0); // best-effort wipe; JS strings themselves cannot be wiped
   return {
     version: 1,
     kdf: "PBKDF2-HMAC-SHA256",
@@ -58,10 +63,12 @@ export async function encryptVault(mnemonic, password) {
 export async function decryptVault(vault, password) {
   try {
     const key = await deriveKey(password, fromB64(vault.salt));
-    const plaintext = await crypto.subtle.decrypt(
+    const plaintext = new Uint8Array(await crypto.subtle.decrypt(
       { name: "AES-GCM", iv: fromB64(vault.iv) }, key, fromB64(vault.ciphertext)
-    );
-    return dec.decode(plaintext);
+    ));
+    const phrase = dec.decode(plaintext);
+    plaintext.fill(0); // best-effort wipe of the decrypted bytes
+    return phrase;
   } catch {
     // AES-GCM authentication failure = wrong password (or corrupted vault).
     throw new Error("Wrong password. Please try again.");
